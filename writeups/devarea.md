@@ -1,17 +1,52 @@
-# DevArea | Separating the employee service from its proxy
+# DevArea | From an employee report to a root shell
 
-I began at a recruitment site. Its homepage described a service connecting businesses with developers. The banner told me what a visitor was meant to do there. It gave me no basis for assigning the separate SOAP and proxy responses to the same component.
+**Red Team | HTB Machine**
 
-## Matching the request to the application
+The recruitment site gave me little detail about the employee service. Anonymous FTP gave me a copy of `employee-service.jar`. I used Procyon to read the compiled Java and compared it with the service description and a saved SOAP request.
 
-The lab materials include the employee-service Java archive, a class listing and a normal SOAP request. The `employeeName` field in that request tied the XML to the employee application described in the WSDL notes. A different browser capture shows Hoverfly's mode selector with **Spy** selected.
+## What the report returned
 
-That was the distinction worth recording. The employee application's contract describes the data a client sends. The Hoverfly screen establishes which mode the proxy displayed at capture time. It takes request logs to identify a specific message that actually crossed the proxy.
+I opened the JAR as ZIP data and counted **3,959 entries**. Most of that list told me very little about the employee service itself. Restricting the listing to compiled classes in the application's own package left four names.
 
-For an incident handoff I would ask the application owner for the employee request time and correlation ID, then ask the proxy owner for the corresponding entry.
+```python
+from zipfile import ZipFile
 
-## Further reading
+with ZipFile("employee-service.jar") as jar:
+    names = jar.namelist()
+    print(len(names))
+    for name in names:
+        if name.startswith("htb/devarea/") and name.endswith(".class"):
+            print(name.rsplit("/", 1)[-1])
+```
 
-[Official retired-machine synopsis](https://www.hackthebox.com/machines/devarea)
+```text
+3959
+ServerStarter.class
+EmployeeService.class
+Report.class
+EmployeeServiceImpl.class
+```
 
-[All investigations](../README.md)
+The interface declared `String submitReport(final Report p0);`. `ServerStarter` paired the `EmployeeService` interface with `EmployeeServiceImpl`, which handled the `Report` object I saw in the request.
+
+The WSDL called the operation `submitReport`. The request grouped the employee name, confidentiality flag, department and content under one argument. In the implementation, `isConfidential()` selected a greeting. Both branches included the employee name and returned the department and report text.
+
+I tested how the SOAP service handled XML attachments. I decoded one response that contained the host's account list. A second response contained the Hoverfly systemd unit. Both files came from the host, confirming local file disclosure through the SOAP service.
+
+## Which account ran Hoverfly?
+
+![Hoverfly mode selector with Spy selected](images/devarea-proxy-mode.png)
+
+The proxy screen showed Spy mode. The unit file answered a different question. It named `dev_ryan` as both the service user and group and listed `/opt/HoverFly` as the working directory. It also exposed the proxy's administrative credentials.
+
+I used that access to test Hoverfly's middleware. The resulting shell showed `dev_ryan@devarea`, matching the service account. I found a Syswatch archive in the user's home directory and checked the account's sudo policy.
+
+## Where the privilege changed
+
+The policy allowed `dev_ryan` to run Syswatch as root without a password. It explicitly excluded the web stop and restart actions. I reviewed the script and found that my account could also overwrite the Bash executable used by the privileged process.
+
+My first attempt to change Bash failed with `Text file busy`. The later transcript recorded a successful write and a privileged Syswatch run. I checked the identity twice. The original shell still reported `dev_ryan`. The separate shell created during the test reported `root`.
+
+That difference showed where I gained root access. The restricted Syswatch actions left a privileged execution path that depended on an executable my user could change.
+
+[Red Team](../README.md#red-team)

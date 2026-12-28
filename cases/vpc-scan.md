@@ -1,6 +1,8 @@
 # VPC Flow Logs | One source, 100 destination ports
 
-In my AWS VPC lab, a controlled scan produced **204 rejected flow records across 100 distinct destination ports** for one source and destination. The same query also returned lower-volume background traffic. I would investigate the first pair because of the range of ports it contacted. The number of rejected records alone tells me little about intent.
+**Blue Team | AWS lab**
+
+In my AWS VPC lab, a controlled scan produced **204 rejected flow records across 100 distinct destination ports** for one source and destination. The same query also returned lower-volume background traffic. The breadth of destination ports separated the controlled scan from the background traffic. The number of rejected records alone tells me little about intent.
 
 ![Athena results with 100 distinct ports and 204 rows for the leading pair](images/ports.png)
 
@@ -18,10 +20,31 @@ To check the detection locally, run this from the repository root with Python 3.
 python detections/replay.py
 ```
 
-The replay uses synthetic records in SQLite and runs the [linked query](../detections/rejected_ports.sql). One pair reaches 16 rejected ports and appears in the results. Another reaches exactly 15. Repeated rejects on a single port, accepted flows, and traffic from another day all stay below the threshold or outside the filter. The replay checks the rule independently of the historical AWS measurement.
+## Why the loudest source disappeared
 
-## What I would check next
+I built 75 rows in SQLite to check how the daily query behaves at its boundary. My first comparison was between the group with the most records and the one with the widest spread of ports.
 
-First I would compare the source and time window with the approved scanner schedule. For an unfamiliar source, I would split the day into five-minute intervals and look for accepted traffic to the same destination during the spike. An accepted flow to SSH would justify checking the host authentication log. It would take a successful authentication event to report a login.
+| Source | Rows added | What survives the filters |
+| --- | ---: | --- |
+| `192.0.2.1` | 17 | Sixteen ports on the same destination. Port 16 appears twice. |
+| `192.0.2.2` | 18 | Fifteen ports on the first destination and one on the second. One accepted flow and one next-day record fall outside the selection. |
+| `192.0.2.3` | 40 | All forty rejects use port 22. |
 
-[All investigations](../README.md)
+I kept the grouping and threshold together when reading the SQL.
+
+```sql
+GROUP BY srcaddr, dstaddr
+HAVING COUNT(DISTINCT dstport) > 15
+```
+
+The forty rejects produced one distinct port. The second source was a more interesting near miss. Grouping only by source would combine its fifteen ports on one destination with port 16 on a second destination. That would turn two below-threshold groups into a match. The address pair in `GROUP BY` is what keeps this rule focused on one target at a time.
+
+Only the first pair survived. Its 17 records ran from epoch 1786579200 to 1786579217, a span of 17 seconds in the fixture. The replay checks the SQL against these invented records. The 204-row observation at the top comes from Athena.
+
+## What the query detected
+
+Only the synthetic pair with **16 distinct ports** crossed the strict threshold of 15. Forty rejects on one port stayed below it. That result confirmed that the query measured breadth per destination.
+
+The live Athena result captured the controlled port sweep. It counted **204 rejected flow records across 100 ports** for one pair. Daily aggregation preserved that breadth but lost the timing within the day. The finding is a rejected sweep. None of those rows records an accepted connection.
+
+[Blue Team](../README.md#blue-team)

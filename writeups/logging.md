@@ -1,5 +1,7 @@
 # Logging | A 58-second stop in the IdentitySync log
 
+**Blue Team | HTB Machine | Windows service logs**
+
 I initially recorded IIS and Windows directory services on the host. The collected directory export lists 14 users and 57 groups, but it is a snapshot. For the question of when identity synchronization was available, the service-state log is the stronger artifact.
 
 | 19 February 2026, as logged | IdentitySync event |
@@ -9,8 +11,76 @@ I initially recorded IIS and Windows directory services on the host. The collect
 | 06:01:00 | Start requested |
 | 06:01:03 | Entered RUNNING state |
 
-The entries in `Service_State.log` show that the service spent **58 seconds** between the recorded stopped and running states. Measuring from the two command timestamps would give 60 seconds and answer a different question. The log prints no timezone or requesting identity. To attribute the restart I would need the service-control audit events around this interval.
+## How long was the service down?
 
-The log alone cannot tell me whether clients lost work. I would correlate the service-control audit record and application events before assigning cause or impact.
+I initially got a minute by subtracting the command times. Breaking the sequence into intervals gave me three different answers.
 
-[All investigations](../README.md)
+- **60 seconds** between the two commands.
+- **55 seconds** from entering STOPPED until the start request.
+- **58 seconds** between STOPPED and RUNNING, including three seconds spent starting.
+
+The stop request took five seconds to take effect. Measuring the whole operation from the first request to the final state gives 63 seconds. Only the 58-second interval uses observed states at both ends.
+
+## A date that could not exist
+
+I opened `IdentitySync_Trace_20260219.log` expecting to see the same restart. The last timestamp was in March. I pulled the [timestamp prefixes in file order](../evidence/logging-dates.txt) and counted them before joining anything to the service log.
+
+```python
+from collections import Counter
+from datetime import date
+from pathlib import Path
+
+times = Path("evidence/logging-dates.txt").read_text().splitlines()
+for day, count in sorted(Counter(t[:10] for t in times).items()):
+    try:
+        date.fromisoformat(day)
+    except ValueError:
+        print(day, count, "invalid")
+        continue
+    print(day, count)
+```
+
+```text
+2026-02-09 11
+2026-02-10 3
+2026-02-11 7
+2026-02-19 29
+2026-02-29 7 invalid
+2026-03-09 16
+```
+
+2026 has no February 29. Seven timestamped lines would fail a strict date parse. I kept those rows separate because silently moving them to March 1 would invent a date. The 73 timestamped lines also explain why the trace's 80 physical lines made a poor event count. Seven lines continued an earlier message.
+
+## Did a scheduled sync run during the restart?
+
+The trace contains six lines announcing a sync for 06:00:00 on February 19, exactly when the stop command arrived. I compared the complete lines including process ID, thread and message. All six were identical, down to the scheduling timestamp of 03:15:00.448. The same repetition affected the heartbeat messages.
+
+I checked the pattern against the timestamp extract, keeping file order until after filtering on the leading date. A date inside a message can refer to a future job.
+
+```python
+day = [t for t in times if t.startswith("2026-02-19 ")]
+print(len(day), len(set(day)))
+for stamp, count in sorted(Counter(day).items()):
+    if count > 1:
+        print(stamp[11:], count)
+```
+
+```text
+29 8
+03:05:00.005 7
+03:05:01.210 6
+03:10:00.005 6
+03:15:00.448 6
+```
+
+The four repeated timestamps account for 25 of the 29 lines. Comparing the full source lines also gave eight distinct entries for that date. I kept the repetitions in the extract because the trace does not explain how they arose.
+
+The last distinct entry by time is the scheduling message. It precedes the stop request by **2 hours 44 minutes 59.552 seconds**. I could place the planned job at the boundary of the restart, but I found no job-start or completion record there. The five seconds between the command and STOPPED leave room for a job to have started.
+
+The independent heartbeat file had four entries on February 19, the last at 03:00:01. That left the 06:00 restart outside its coverage.
+
+## Verdict
+
+IdentitySync returned to RUNNING at 06:01:03 after **58 seconds in STOPPED**. The six scheduling lines describe one planned time. Counting them as six failed jobs would turn duplicate scheduling messages into invented execution results.
+
+[Read the directory analysis for this machine](logging-ad.md) | [Blue Team](../README.md#blue-team)

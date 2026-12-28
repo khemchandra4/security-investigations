@@ -1,5 +1,7 @@
 # Two AWS sign-in alarms, two triage decisions
 
+**Blue Team | CloudTrail simulation**
+
 This simulation uses seven synthetic CloudTrail-shaped records. Both alerts meet the lab configuration of three failed console logins in one fixed five-minute period. The same rule can require different actions depending on which identities contributed and what happened afterward.
 
 ## Replay both alert windows

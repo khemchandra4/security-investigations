@@ -1,5 +1,7 @@
 # Cap | A password exposed in an FTP capture
 
+**Blue Team | HTB Machine | FTP packet analysis**
+
 In the Hack The Box Cap lab, a user could retrieve another user's network snapshot. I wanted to know what that disclosed. In `0.pcap`, the FTP client sent a username and password in cleartext. The server accepted the login.
 
 | File | Packet records | Observation |
@@ -8,7 +10,21 @@ In the Hack The Box Cap lab, a user could retrieve another user's network snapsh
 | `1.pcap` | 0 | Capture header only. |
 | `2.pcap` | 0 | Capture header only. |
 
-The dashboard reports 72 packets, including 69 TCP packets and zero UDP packets. That first number matches the record count in the saved file. The dashboard supplied a cross-check. The FTP fields below came from reading the capture itself.
+## Why I counted the packets twice
+
+The dashboard shows 72 packets, 69 IP packets, 69 TCP packets and zero UDP packets. My first instinct was to look for three packets of some other protocol. I read the capture headers to find them.
+
+![Dashboard with 72 packets, 69 TCP and zero UDP](../writeups/images/cap-snapshot-counts.png)
+
+The file uses Linux cooked capture v1. Each packet has a 16-byte link header. Bytes 14 and 15 hold the protocol value. In the IPv4 header, byte 9 identifies the transport protocol. I counted those fields directly in all three files.
+
+| Check | `0.pcap` | `1.pcap` | `2.pcap` |
+| --- | ---: | ---: | ---: |
+| File size in bytes | 9,935 | 24 | 24 |
+| Packet records | 72 | 0 | 0 |
+| Link protocol `0x0800` and IP protocol `6` | 72 | 0 | 0 |
+
+The two small files were exactly the size of a classic PCAP file header. In the larger one I counted 36 incoming and 36 outgoing IPv4/TCP records. I couldn't reproduce the dashboard's three-packet difference from the saved bytes. I used the file's own frame numbers for the rest of the analysis.
 
 ## Packet evidence
 
@@ -26,10 +42,35 @@ To repeat the check with the lab's original file, open `0.pcap` in Wireshark and
 tcp.port == 21 && (ftp.request.command == "USER" || ftp.request.command == "PASS" || ftp.response.code == 230)
 ```
 
-## Incident handoff
+## Reconstructing the login
 
-Anyone who obtained the snapshot could read a credential that worked at capture time. The capture records the FTP exchange. To identify who *retrieved the snapshot*, I would ask for web access logs showing the authenticated requester, snapshot ID, and download time.
+I expanded the display filter to `tcp.port == 21` to see the replies between those three frames. I used frame 36 as time zero so the delay between entering a username and sending a password would be easy to spot.
 
-I would rotate the credential, check where else it was used, restrict snapshot downloads to their owners, and replace cleartext FTP. A regression check for the web fix is to sign in as one lab user and verify that a request for the other user's snapshot returns no capture data.
+| Frame | Relative time | Control channel |
+| ---: | ---: | --- |
+| 34 | -1.499605 s | 220, service ready |
+| 36 | 0 | USER |
+| 38 | +0.000130 s | 331, password required |
+| 40 | +1.298498 s | PASS |
+| 42 | +1.305887 s | 230, login accepted |
 
-[All investigations](../README.md)
+The server took **7.389 ms** to return 230 after PASS. The longer observed gap was 1.298368 seconds between the prompt and the next client message. That distinction matters when reading a packet list with interleaved acknowledgements. The reply at frame 38 meant the server needed another step. Frame 42 established that the login succeeded.
+
+## What happened after login?
+
+I kept the [25 FTP commands and reply codes](../evidence/cap-ftp.csv) in frame order, with arguments removed.
+
+| Frames | Command | Replies | Result |
+| --- | --- | --- | --- |
+| 50 to 52 | LIST | 150, 226 | First directory listing completed. |
+| 56 to 58 | LIST | 150, 226 | Second directory listing completed. |
+| 64 to 65 | RETR | 550 | File request failed. |
+| 67 to 68 | QUIT | 221 | Session closed. |
+
+The distinction between `230` and `226` mattered. The first establishes login success. Both completion replies belong to listings. The file request received 550. Looking only for a successful login followed by a completion code would have made it easy to report a download that actually failed. The control exchange alone cannot tell me why the server refused it.
+
+## Verdict from the control connection
+
+The client authenticated, listed directories twice and ended the session after a rejected file request. The password was already exposed in frame 40, twenty-four frames before the failed retrieval. A failed download did nothing to prevent that disclosure.
+
+[Follow the credential onto the Linux host](../writeups/cap.md) | [Blue Team](../README.md#blue-team)

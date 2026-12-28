@@ -1,5 +1,7 @@
 # Vantage | Finding the same traffic in two captures
 
+**Blue Team | HTB Sherlock**
+
 Two Swift responses on 1 July 2025 carried CSV files just 24 seconds apart. My lab answer said the user file had **28 records**. I went back to the controller capture to check which response contained those records and whether I could tie the request to an authenticated session.
 
 ## From the dashboard to Keystone
@@ -84,4 +86,8 @@ print(median(delta), "microseconds")
 
 That resolved an apparent discrepancy in my counts. I had 42 directional flows because each of the 21 endpoint pairs appeared in both directions. The sub-millisecond median is small compared with the 75-second gap in the lab timeline. The packet matches support comparing those two clocks. The packet timestamps alone cannot connect a dashboard user to the later downloads.
 
-[All investigations](../README.md)
+## Which file held the 28 records?
+
+The first Swift response contained **28 data rows** and the second contained **50**. Matching each GET to a Keystone token issuance tied each response to its authenticated request. I counted the first file for the user-record question. Adding both bodies gives 78 rows across two files, with no basis for calling them 78 distinct people.
+
+[Blue Team](../README.md#blue-team)

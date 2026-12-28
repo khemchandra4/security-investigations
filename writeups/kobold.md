@@ -1,44 +1,35 @@
-# Kobold | A timeout and two missing services
+# Kobold | What Docker access meant for ben
 
-My initial inventory showed nginx and a wildcard certificate. The certificate could cover several hostnames. It couldn't tell me how many applications were running. I went back to the scan transcript to see how much of the host the initial inventory covered.
+**Red Team | HTB Machine**
 
-```text
-Not shown: 997 closed tcp ports (reset)
-PORT    STATE SERVICE  VERSION
-22/tcp  open  ssh      OpenSSH 9.6p1 Ubuntu 3ubuntu13.15 (Ubuntu Linux; protocol 2.0)
-80/tcp  open  http     nginx 1.24.0 (Ubuntu)
-443/tcp open  ssl/http nginx 1.24.0 (Ubuntu)
-```
+My first scan showed SSH and nginx on ports 80 and 443. The transcript accounted for 1,000 TCP ports, including 997 closed ports. A second scan with wider coverage turned up Arcane on port 3552 and PrivateBin on port 8080.
 
-The three open ports and 997 closed ports accounted for 1,000 checks. My later notes added Arcane, a Docker management interface on port 3552, and PrivateBin on port 8080. I had a record of the first scan and a summary of the second. The difference in coverage gave me a reason to revisit the inventory before treating either service as a recent addition.
+The certificate covered subdomains of `kobold.htb`. I found two sites under that name, one for MCPJam Inspector and one for PrivateBin.
 
-## Reading the failed connection
+## A timeout in the Inspector
 
-![The Inspector reports a timeout after 20 seconds](images/kobold-timeout.png)
+![MCPJam Inspector reporting a connection timeout after 20 seconds](images/kobold-timeout.png)
 
-The MCPJam Inspector rendered successfully, yet the connection it attempted timed out after **20 seconds**. I had two different transactions in front of me. My browser had loaded the Inspector. The Inspector still needed a response from the service it was trying to contact.
+The Inspector loaded in my browser. Its attempt to connect to a server timed out after 20 seconds. That message described the connection the Inspector was trying to make.
 
-The error gave me a duration and a failed outcome. It didn't distinguish a network problem from a service that accepted a connection but never completed the exchange.
+I tested the Inspector's connection handler separately. It accepted an unauthenticated request and I obtained a shell as `ben`. My PrivateBin test returned HTTP 500. I recorded the error without any evidence that the application had returned the contents of its configuration file.
 
-## Why the shell's group list mattered
+## The group list and the daemon
 
-The later shell gave me a user ID and a list of groups for the process.
+I checked the shell's identity before looking at Docker.
 
 ```text
 uid=1001(ben) gid=1001(ben) groups=1001(ben),37(operator)
 ```
 
-The account was `ben` and `operator` was a supplementary group. Docker was absent from this process's group list. An interactive attempt to change group context hung, leaving me without a fresh identity record.
+The shell listed `operator` as its only supplementary group. Docker was absent. An interactive attempt to change groups hung, so I checked what happened in a separate process running with the Docker group.
 
-The later notes included a Docker image listing from a separate process. Two entries stood out.
+That process successfully listed local images. I saw MySQL and `privatebin/nginx-fpm-alpine` tagged `2.0.2`. The daemon had accepted the request despite the group list I had seen in the original shell.
 
-```text
-privatebin/nginx-fpm-alpine   2.0.2
-mysql                         latest
-```
+## Reading the host's root directory
 
-The output showed that the later process could query the daemon. The PrivateBin image also matched an application in the second inventory. An image can remain on disk after a container stops, so I would need a running container record to connect that tag to the live site.
+I used a container running as root to inspect the host filesystem. The directory listing showed the host's root home directory with mode `0700` and a 33-byte `root.txt` owned by root. I read the flag from inside the container.
 
-For a host access review, I would compare the group policy with the effective credentials of the process that contacted Docker. The daemon can manage host resources. The original shell's group list alone would have missed the access shown by the later listing.
+The original shell identified me as `ben`. The successful read showed how much authority I could exercise through Docker. My terminal record confirms access to the protected host file from the container.
 
-[All investigations](../README.md)
+[Red Team](../README.md#red-team)

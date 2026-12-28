@@ -1,6 +1,8 @@
 # VPC Flow Logs | One source, 100 destination ports
 
-In my AWS VPC lab, a controlled scan produced **204 rejected flow records across 100 distinct destination ports** for one source and destination. The same query also returned lower-volume background traffic. I would investigate the first pair because of the range of ports it contacted. The number of rejected records alone tells me little about intent.
+**Blue Team | AWS lab**
+
+In my AWS VPC lab, a controlled scan produced **204 rejected flow records across 100 distinct destination ports** for one source and destination. The same query also returned lower-volume background traffic. The breadth of destination ports separated the controlled scan from the background traffic. The number of rejected records alone tells me little about intent.
 
 ![Athena results with 100 distinct ports and 204 rows for the leading pair](images/ports.png)
 
@@ -39,8 +41,10 @@ The forty rejects produced one distinct port. The second source was a more inter
 
 Only the first pair survived. Its 17 records ran from epoch 1786579200 to 1786579217, a span of 17 seconds in the fixture. The replay checks the SQL against these invented records. The 204-row observation at the top comes from Athena.
 
-## Why a full day can hide the pattern
+## What the query detected
 
-The same daily count could describe a short burst or a series of unrelated connections spread over hours. The first and last timestamps bound the interval, but say little about the distribution inside it. Grouping by five-minute periods would separate a single burst from repeated activity. An accepted flow to SSH would justify checking the host authentication log. It would take a successful authentication event to report a login.
+Only the synthetic pair with **16 distinct ports** crossed the strict threshold of 15. Forty rejects on one port stayed below it. That result confirmed that the query measured breadth per destination.
 
-[All investigations](../README.md)
+The live Athena result captured the controlled port sweep. It counted **204 rejected flow records across 100 ports** for one pair. Daily aggregation preserved that breadth but lost the timing within the day. The finding is a rejected sweep. None of those rows records an accepted connection.
+
+[Blue Team](../README.md#blue-team)

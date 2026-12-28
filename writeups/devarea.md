@@ -1,10 +1,12 @@
-# DevArea | Following a report submission from XML to Java
+# DevArea | From an employee report to a root shell
 
-The homepage advertised recruitment services. What finally explained the application was a combination of three artifacts I had collected separately. I had an employee-service JAR, an XML request containing `employeeName` and a screenshot of Hoverfly.
+**Red Team | HTB Machine**
 
-## Reading the archive without running it
+The recruitment site gave me little detail about the employee service. Anonymous FTP gave me a copy of `employee-service.jar`. I used Procyon to read the compiled Java and compared it with the service description and a saved SOAP request.
 
-I used Procyon to inspect the compiled Java code. To show how I separated the application from its dependencies, I later opened the JAR as ZIP data and counted **3,959 entries**. Most of that list told me very little about the employee service itself. Restricting the listing to compiled classes in the application's own package left four names.
+## What the report returned
+
+I opened the JAR as ZIP data and counted **3,959 entries**. Most of that list told me very little about the employee service itself. Restricting the listing to compiled classes in the application's own package left four names.
 
 ```python
 from zipfile import ZipFile
@@ -25,30 +27,26 @@ Report.class
 EmployeeServiceImpl.class
 ```
 
-## What the service returned
+The interface declared `String submitReport(final Report p0);`. `ServerStarter` paired the `EmployeeService` interface with `EmployeeServiceImpl`, which handled the `Report` object I saw in the request.
 
-The WSDL named the operation `submitReport`. In the saved SOAP body, an `arg0` element grouped four fields under that operation. I compared their names with the getters in `Report` and the signature in `EmployeeService`.
+The WSDL called the operation `submitReport`. The request grouped the employee name, confidentiality flag, department and content under one argument. In the implementation, `isConfidential()` selected a greeting. Both branches included the employee name and returned the department and report text.
 
-```java
-String submitReport(final Report p0);
-```
+I tested how the SOAP service handled XML attachments. I decoded one response that contained the host's account list. A second response contained the Hoverfly systemd unit. Both files came from the host, confirming local file disclosure through the SOAP service.
 
-The interface takes one report and returns a string. In `ServerStarter`, the factory paired that interface with an instance of `EmployeeServiceImpl`. That gave me a reason to follow the implementation when I wanted to understand the response.
+## Which account ran Hoverfly?
 
-The request had `confidential` set to `false`, `department` set to `IT` and `content` set to `test`. The implementation used `isConfidential()` to select a greeting. Both greetings included the employee name. The final line in the decompiled method came after that choice.
+![Hoverfly mode selector with Spy selected](images/devarea-proxy-mode.png)
 
-```java
-return greeting + ". Department: " + report.getDepartment() + ". Content: " + report.getContent();
-```
+The proxy screen showed Spy mode. The unit file answered a different question. It named `dev_ryan` as both the service user and group and listed `/opt/HoverFly` as the working directory. It also exposed the proxy's administrative credentials.
 
-For those field values I would expect the string to start with `Report received from` and end with `. Department: IT. Content: test`. I derived that from the code. The confidentiality flag changed the wording while both branches returned the report text. If I were reviewing what could reach a client or a response log, I would check how the application protects that text separately from the label.
+I used that access to test Hoverfly's middleware. The resulting shell showed `dev_ryan@devarea`, matching the service account. I found a Syswatch archive in the user's home directory and checked the account's sudo policy.
 
-## Why the proxy screenshot mattered
+## Where the privilege changed
 
-![Hoverfly displaying Spy mode](images/devarea-proxy-mode.png)
+The policy allowed `dev_ryan` to run Syswatch as root without a password. It explicitly excluded the web stop and restart actions. I reviewed the script and found that my account could also overwrite the Bash executable used by the privileged process.
 
-The selector on this screen belongs to Hoverfly. The Java code gave me a prediction I could compare with a response captured at the proxy.
+My first attempt to change Bash failed with `Text file busy`. The later transcript recorded a successful write and a privileged Syswatch run. I checked the identity twice. The original shell still reported `dev_ryan`. The separate shell created during the test reported `root`.
 
-The distinction matters when reading a SOAP response. A proxy can participate in the exchange, so seeing XML in a client doesn't establish which component generated it. My saved request identifies the employee operation. The screenshot establishes the proxy mode. I have no shared request identifier linking those two observations.
+That difference showed where I gained root access. The restricted Syswatch actions left a privileged execution path that depended on an executable my user could change.
 
-[All investigations](../README.md)
+[Red Team](../README.md#red-team)

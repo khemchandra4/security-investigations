@@ -1,5 +1,7 @@
 # MangoBleed | From 75,260 MongoDB connections to an SSH session
 
+**Blue Team | HTB Sherlock | Guided review**
+
 I followed CyberJunkie's MangoBleed walkthrough and D23R's reconstruction. I wanted to establish how long the burst lasted, when someone gained interactive access and how far the evidence supported a claim of data loss.
 
 ## Counting a connection once
@@ -27,10 +29,10 @@ Subtracting the first timestamp from the last gives **14 minutes 11 seconds**. I
 
 The source address linked the database and SSH records. The timing still leaves a gap in how the operator obtained access. A connection count cannot identify which information a particular response disclosed.
 
-## What the shell history established
+## How far the data moved
 
-The shell history showed a web server started against a database directory. I treated that as staging. The command describes what the operator made available. A client request and a response carrying the expected number of bytes would answer the separate question of whether anyone retrieved it.
+The shell history placed the operator in `/var/lib/mongodb` and recorded the launch of a Python web server there. That made the directory available for collection. A server launch leaves a different record from a completed client download. The history contains neither a client request nor a response byte count.
 
-That gave me three measurements with different units. The database log counted opens, the SSH records dated an interactive session, and the shell history identified a directory. None of those quantities measures bytes transferred to an outside client.
+The SSH session at **05:40:03 UTC** establishes interactive access. The directory and server command establish staging. I classified this as **host compromise with database files staged for retrieval**. The 75,260 connections measure activity against MongoDB and cannot be converted into a volume of stolen data.
 
-[All investigations](../README.md)
+[Blue Team](../README.md#blue-team)

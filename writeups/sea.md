@@ -1,4 +1,6 @@
-# Sea | What the HTTP response told me about the session
+# Sea | From a Bike theme to the privileged log viewer
+
+**Red Team | HTB Machine | Linux**
 
 The Linux host exposed SSH and HTTP. The page title gave me a site name, but the most interesting part of my initial output was a small block about cookies.
 
@@ -27,18 +29,22 @@ I could identify Apache from the header and a PHP session from the cookie name. 
 | Bike theme metadata | Theme | 3.2.0 |
 | Theme README | WonderCMS ecosystem | CMS version unknown |
 
-That distinction changed how I read the cookie finding. It applied to a session on this site. I couldn't use the Apache version or the theme release to tell which version of PHP created that session.
+## What the administrator's browser could do
 
-## What the missing flag changes
+The site accepted website suggestions through a contact form. That gave an administrator a reason to open a visitor-supplied link. The relevant flaw in WonderCMS was cross-site scripting. A script running in the CMS origin could issue requests with the administrator's existing session.
 
-I broke the cookie behaviour into two paths. The browser can attach a matching cookie to an HTTP request automatically. JavaScript running in the origin can also read cookies that are visible to the document. `HttpOnly` restricts the second path.
+I had initially focused on `HttpOnly`. It controls whether a script can read the cookie value. The browser can still attach the cookie to a same-origin request even when the script never sees its contents. That distinction explains why changing the flag alone leaves the important part of this attack intact.
 
-| Attribute | Browser behaviour it affects |
-| --- | --- |
-| HttpOnly | Whether the cookie is visible to document scripts |
-| Secure | Whether the browser restricts transmission to secure connections |
-| SameSite | When the browser sends a cookie with cross-site requests |
+The administrator could install extensions. The browser authorized the installation, while PHP on the server executed the installed code. The resulting Linux identity was the web worker, `www-data`. The CMS administrator and the web worker held privileges in two different systems.
 
-My result concerned the first row. It tells me nothing about the other two. Even with HttpOnly enabled, a browser can still attach a session cookie to a request initiated by a page. This helped me understand why protecting the cookie value and controlling what a signed-in browser can do are different security problems.
+## From the web worker to a local account
 
-[All investigations](../README.md)
+WonderCMS uses files for persistent storage. That put the application's account data inside the web worker's read permissions. The stored password verifier was relevant because the underlying password was also valid for the local account `amay`. The change to a Linux user opened up an internal monitoring application that the public homepage never exposed.
+
+## Root in the monitoring application
+
+The monitoring page offered log analysis. It handed the selected filename to a shell running with elevated privileges. A filename should select the data for the analysis. Here it could also change the operation being performed. The monitor was already running as root, so the extra work inherited that identity.
+
+Sea had two separate interpretation failures. The administrator's browser treated input as script under the CMS origin. Later the monitor treated input as part of a privileged command. The first gave access as the web worker, password reuse connected that account to `amay`, and the second ended in root access.
+
+[Red Team](../README.md#red-team)

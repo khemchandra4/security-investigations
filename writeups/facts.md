@@ -1,12 +1,12 @@
-# Facts | Identifying the service behind an S3 checkbox
+# Facts | From CMS storage to a root shell
 
-I started with an nginx response and a Camaleon CMS interface. Inside the filesystem settings I found this option enabled.
+**Red Team | HTB Machine**
 
-![Camaleon filesystem setting with Save files in aws s3 checked](images/facts-storage-settings.png)
+I found Camaleon CMS 2.9.0 behind nginx. The administration page led me to the filesystem settings, where I found S3 storage enabled and a bucket named `randomfacts`.
 
-The setting named Amazon S3. My service inventory had nginx on port 80 and a Go HTTP server on port 54321. I looked at the response from the second listener to see which application was behind it.
+![Camaleon filesystem settings with S3 storage enabled](images/facts-storage-settings.png)
 
-## Reading the error response
+## Which service held the files?
 
 These are the fields I recorded from the response, with unrelated headers omitted.
 
@@ -16,40 +16,22 @@ Content-Type: application/xml
 Server: MinIO
 ```
 
-The XML body gave me a reason for the rejection. I kept the error code and message and omitted the request and host identifiers.
+The scan identified a Go HTTP server on port 54321. Its response included `Server: MinIO` and an XML error with the code `InvalidRequest`. The header identified the S3-compatible storage service. The error only told me that the service had rejected an argument.
 
-```xml
-<Code>InvalidRequest</Code>
-<Message>Invalid Request (invalid argument)</Message>
-```
+I tested the CMS separately and retrieved the host's account list. Two entries stood out. Both `trivia` and `william` had Bash as their login shell. I kept those names in mind when I returned to the storage settings.
 
-I could identify MinIO from the server header. The body described an invalid argument. I had no evidence of an object permission decision in this response.
+The AWS CLI listed two buckets at the MinIO endpoint. One matched the CMS configuration. The other, `internal`, contained familiar home directory entries including `.bashrc`, `.profile` and an SSH directory. A successful download confirmed that the storage credentials gave me read access to a private SSH key there.
 
-MinIO implements an S3-compatible object API. A CMS can use the same storage adapter while sending requests to a separately configured endpoint. That explains why the checkbox and the response could agree even though the names differed.
+## Which account accepted the key?
 
-## What the storage account could see
+I tested the key against both accounts. The successful login was `trivia`. My shell prompt showed `trivia@facts:/home/william` when I read the user flag. The working directory explained where I found the file. The username in the prompt identified the session.
 
-The AWS CLI transcript used the same host and port as the MinIO response. The bucket listing returned two names, `internal` and `randomfacts`. I had already recorded `randomfacts` in the CMS settings. That match gave me a second reason to associate the storage service with the site.
+## What Facter could run
 
-The listing for `internal` looked like a home directory. These are two lines from the output.
+The sudo policy allowed `trivia` to run Facter as any user without a password. I inspected the Ruby entry point and saw it pass the processed arguments to a launcher. I wanted to know whether the privileged process would execute a custom fact I supplied.
 
-```text
-2026-01-08 13:45:13       3900 .bashrc
-2026-01-08 13:47:17        807 .profile
-```
+It did. After the test, the file listing showed that Bash still belonged to root and now had both set-user-ID and set-group-ID permissions. I opened a separate shell and checked its identity. It reported `root`, and I read the root flag from `/root`.
 
-The timestamps and sizes described objects visible to the storage client. The names alone could have come from a backup. The transcript also recorded a successful download of a private key from that bucket. That established read access to sensitive material. I would review how the key entered object storage and which principals could read it, starting with the bucket policy and object access logs.
+The storage permission gave me access to the key. The host's Facter policy gave me the authority to run my own Ruby code as root.
 
-| Layer | What identifies the authority |
-| --- | --- |
-| CMS | The signed-in account and application role |
-| Object storage | The identity and policy used for a bucket or object request |
-| Host | The effective UID of the process reading a local file |
-
-## A separate decision on the host
-
-In the host session I found a sudo rule for Facter, a system information utility. The file identification output read `facter: Ruby script, ASCII text executable`. I followed the script far enough to see it validate arguments and pass them to a launcher. For a privilege review, I would check what inputs the launcher accepts and who controls them. The rule described authority on the host, separate from the permissions behind the bucket listing.
-
-The matching bucket name and endpoint narrowed down the storage service. To trace a particular upload, I would still need an object key and a matching request in the storage logs.
-
-[All investigations](../README.md)
+[Red Team](../README.md#red-team)

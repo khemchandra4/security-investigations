@@ -1,5 +1,7 @@
 # Bandit | Why my first count was wrong
 
+**Foundations | OverTheWire | Linux**
+
 In OverTheWire Bandit I needed to find a line that appeared only once. The input looked simple enough to feed straight to `uniq`. The catch was that identical lines could be separated by other values.
 
 ## Finding a file by its properties
@@ -67,4 +69,4 @@ print(outer[:3].hex(), inner[:3].hex(), len(bz2.decompress(inner)))
 
 The first layer starts with the gzip signature and compression method. The next three bytes spell `BZh`, the bzip2 header. After the second decompression I had the original 15 bytes. This is why I checked the data again after every layer.
 
-[All investigations](../README.md)
+[Linux foundations](../README.md#linux-foundations)

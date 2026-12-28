@@ -1,5 +1,7 @@
 # Meerkat | Reading the login sequence behind the alerts
 
+**Blue Team | HTB Sherlock | Guided review**
+
 Guided review based on DroidForensics' Meerkat walkthrough. Suricata alerts and a packet capture describe activity against Forela's Bonita business-management service. The supplied capture is pcapng despite its `.pcap` extension, which can explain why some tools reject it.
 
 ## Alert context, then transaction evidence
@@ -17,10 +19,12 @@ In the capture, repeated `POST /bonita/loginservice` requests receive `401` resp
 | HTTP method, path and request/response pairing | A specific transaction within a persistent connection |
 | Session state on the next request | Whether the application actually granted access |
 
-A sensor flow ID and a Wireshark stream number are assigned independently. I would match the endpoints and timestamps first, then use HTTP transaction order to keep a response from being assigned to the wrong POST.
+Suricata assigns its flow IDs independently of Wireshark's stream numbers. The two records line up through their endpoints, timestamps and request order. The order matters when a single TCP connection carries several POSTs.
 
-## Why the totals differed
+## The successful login
 
-NetworkMiner showed 72 entries in its Credentials view. The list included cookies, incorrectly parsed values and repeated entries. Hiding the cookies still left duplicates. The resulting estimate was 50 to 70 combinations. Counting requests, extracted entries and distinct combinations answers three different questions.
+The request immediately preceding the 204 contained the working login combination in DroidForensics' reconstruction. That pairing identifies the successful transaction in the run of failures. A 204 indicates success with no response body, so I read it in the context of this particular login service.
 
-[All investigations](../README.md)
+NetworkMiner displayed 72 extracted items, including cookies, misparsed fields and duplicates. Even after hiding cookies the list contained repeated values. The reported estimate of 50 to 70 combinations answers a different question. My finding is **one identified successful Bonita login**. Reporting 72 distinct attempts from that list would overcount the evidence.
+
+[Blue Team](../README.md#blue-team)

@@ -1,5 +1,7 @@
 # AWS console sign-ins | The success just outside the alarm window
 
+**Blue Team | AWS lab**
+
 I configured a CloudWatch alarm for three failed console sign-ins in five minutes. Then I built [seven synthetic CloudTrail events](../detections/console-login/console-login.jsonl) to answer a question the alarm count couldn't resolve. Was one person having trouble signing in, or were several accounts involved?
 
 ## What the filter counts
@@ -48,5 +50,8 @@ In the first scenario, the three users recognised their attempts. In the second,
 
 The [Splunk exercise](../detections/console-login/README.md) gives the corresponding searches. The output here comes from the Python replay.
 
+## Two decisions from the same alarm
 
-[All investigations](../README.md)
+I closed the first simulated alert as expected activity after all three owners confirmed their attempts. I escalated the second as suspected compromise. Sam disputed a successful sign-in from the same source at **09:15:09 UTC**, nine seconds into the next period. Restricting the review to the failed-login window would have excluded the most important event.
+
+[Blue Team](../README.md#blue-team)

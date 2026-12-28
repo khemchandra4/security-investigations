@@ -1,4 +1,6 @@
-# Vaccine | Following a login from a backup into PHP
+# Vaccine | From an FTP backup to a privileged PostgreSQL editor
+
+**Red Team | HTB Starting Point | Linux**
 
 I found a file named `backup.zip` while working through the FTP portion of Vaccine. The files I kept included `index.php` and `style.css`. The stylesheet explained how the page looked. The PHP file showed me what actually happened when someone submitted the form.
 
@@ -39,4 +41,14 @@ After login the application exposed a search form. That was a new trust boundary
 
 I checked which administrative operations were delegated to that service account. The rule I recorded involved `vi` and a PostgreSQL 11 configuration file. I initially focused on the filename. The more important detail was the program allowed to edit it. A general-purpose editor has capabilities beyond changing one document, so permission to run it with elevated privileges can be much broader than permission to change a single setting.
 
-[All investigations](../README.md)
+## Which account actually had root privileges?
+
+| Event | Identity or authority established |
+| --- | --- |
+| PHP wrote the session and returned a redirect | An authenticated website session |
+| The dashboard search reached PostgreSQL | A host shell under the database service account |
+| The delegated editor opened the configuration | A process running as root |
+
+The last row explains why the configuration contents were incidental. The operating system checked the delegated command when it launched the editor. It did not restrict the editor's remaining work to those configuration bytes. My database shell was still `postgres`, but the editor it started had root privileges. That was the decisive escalation on Vaccine.
+
+[Red Team](../README.md#red-team)

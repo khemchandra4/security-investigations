@@ -1,5 +1,7 @@
 # Cap | A password exposed in an FTP capture
 
+**Blue Team | HTB Machine | FTP packet analysis**
+
 In the Hack The Box Cap lab, a user could retrieve another user's network snapshot. I wanted to know what that disclosed. In `0.pcap`, the FTP client sent a username and password in cleartext. The server accepted the login.
 
 | File | Packet records | Observation |
@@ -67,14 +69,8 @@ I kept the [25 FTP commands and reply codes](../evidence/cap-ftp.csv) in frame o
 
 The distinction between `230` and `226` mattered. The first establishes login success. Both completion replies belong to listings. The file request received 550. Looking only for a successful login followed by a completion code would have made it easy to report a download that actually failed. The control exchange alone cannot tell me why the server refused it.
 
-## From the capture to the host
+## Verdict from the control connection
 
-The dashboard had exposed a capture belonging to another session. The FTP conversation then exposed a working password. My successful SSH login established a third problem, reuse across services. Nothing in the FTP packets alone could have told me SSH would accept it.
+The client authenticated, listed directories twice and ended the session after a rejected file request. The password was already exposed in frame 40, twenty-four frames before the failed retrieval. A failed download did nothing to prevent that disclosure.
 
-## Why the Python interpreter mattered
-
-With SSH access established, I compared my account privileges with the capabilities assigned to individual executables. My notes show two capabilities on Python 3.8. `CAP_NET_BIND_SERVICE` relates to binding privileged network ports. `CAP_SETUID` relates to changing user IDs. Only the second explained the change in identity. Linux can give an executable a specific privilege through file capabilities. This one lets a process change user IDs. On a general-purpose interpreter, the process can be running code supplied by its caller.
-
-That explained the final change to root in my lab. The earlier steps had each depended on an account accepting a credential. This one depended on authority attached to an executable. Fixing the dashboard would protect future downloads while leaving the interpreter's permissions unchanged.
-
-[All investigations](../README.md)
+[Follow the credential onto the Linux host](../writeups/cap.md) | [Blue Team](../README.md#blue-team)

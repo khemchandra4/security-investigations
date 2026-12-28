@@ -1,5 +1,7 @@
 # Brutus | From accepted SSH password to interactive session
 
+**Blue Team | HTB Sherlock | Guided review**
+
 Guided Sherlock retrospective, based on the Cyberjunkie and Sebh24 walkthrough and 0xdf's timeline. The key distinction is between an authentication being accepted and a terminal being assigned to the account.
 
 ## Reconstructing the session
@@ -19,8 +21,8 @@ Using the first password acceptance as the start gives 5 minutes 44 seconds unti
 
 ## Following the activity after login
 
-After login, a new local account was added to the sudo group, a persistence and privilege change distinct from the earlier `root` authentication. A later `sudo` entry records a command requesting a script download. The log establishes which command was requested. It leaves the download result and execution status open.
+The new local account added to the sudo group gave the operator another privileged identity. The later `sudo` record shows a download request. It contains no result from the remote server or execution record for the file.
 
-`auth.log` records SSH authentication and authenticated `sudo` activity, while `wtmp` records terminal/session assignment and closure.
+I dated interactive access to **06:32:45 UTC** using the terminal assignment in `wtmp`. Session 37 closed at 06:37:24. Using the first password acceptance as the start would have inflated the **4 minutes 39 seconds** of observed terminal activity by 65 seconds.
 
-[All investigations](../README.md)
+[Blue Team](../README.md#blue-team)

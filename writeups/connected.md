@@ -1,50 +1,33 @@
-# Connected | Following a request through a phone system
+# Connected | From FreePBX to the Asterisk service account
 
-I initially saw SSH, HTTP and HTTPS. The web inventory included Apache and PHP, but the first useful clue was the branding on the landing page.
+**Red Team | HTB Machine**
 
-![Four FreePBX entry points](images/connected-interface.png)
+My scan showed SSH and an Apache web server on HTTP and HTTPS. The landing page gave me four entry points into the phone system and its support services.
 
-## Four buttons, several identities
+![FreePBX landing page with administration, user, operator and support links](images/connected-interface.png)
 
-I compared the administration prompt with the support sign-in screen. The first appeared over the FreePBX landing page. The second identified Sangoma's customer portal. The landing page linked to both, even though they had separate authentication contexts.
+I opened the administration and support links. FreePBX presented its own login prompt. The support link took me to Sangoma's customer portal. I continued with the local administration interface.
 
-| Browser observation | What the identity belongs to |
-| --- | --- |
-| FreePBX Administration | The local PBX management application |
-| User Control Panel | A user of the phone system |
-| Operator Panel | The operator interface |
-| Get Support | The vendor's customer portal |
+## A timeout during login
 
-The browser can carry several cookies at once, with each cookie scoped by domain and path. A successful support session would tell me very little about access to the local PBX.
+My first FreePBX test reported an administrator row inserted into `ampusers`. The next request timed out during login. I had a message about a database change and no confirmation of an authenticated browser session.
 
-## Where FreePBX ends and Asterisk begins
+A later test gave me a shell with the prompt `asterisk@connected`. I checked the local account record and found UID 999, primary GID 1000 and a home directory at `/home/asterisk`. The sudo listing was blocked.
 
-The terminal prompt showed `asterisk@connected`. I checked the local account record to see what that name meant on the host.
+I found the same name in the FreePBX configuration. Here it identified the database. The application used `freepbxuser` to connect to that database on localhost. The shell prompt and the database settings described two different accounts.
 
-```text
-asterisk:x:999:1000::/home/asterisk:/bin/bash
-```
+## A second web service
 
-The account had UID `999` and primary GID `1000`. I found the same name in the FreePBX database configuration, where `AMPDBNAME` was `asterisk` and `AMPDBUSER` was `freepbxuser`. That distinction matters when reading a database log. The word `asterisk` could identify the database even when the connection used a different account.
+From the Asterisk session I reached a local listener on port 4000. It returned HTTP 400 with a JSON message saying that the Vega destination was missing. The server header identified Python 3.6 and aiohttp 2.2.4. I found the corresponding `aiovega` modules on disk.
 
-## A second HTTP response
+That response established that the local listener was reachable from my shell. The request ended at the missing destination check.
 
-From the host I recorded a response from a local listener on port 4000. I had already seen Apache on the web interface. Here the headers and body pointed to another component.
+## The DAHDI restart
 
-```http
-HTTP/1.1 400 Bad Request
-Content-Type: application/json; charset=utf-8
-Server: Python/3.6 aiohttp/2.2.4
+I found `incrontab` among the installed utilities. My notes describe a DAHDI restart tied to `IN_CLOSE_WRITE`, the event generated when a file opened for writing closes. They identify a root-run restart job and a configuration file writable by `asterisk`.
 
-{"status": 400, "message": "Vega to proxy to isn't specified"}
-```
+There are two distinct permissions here. Asterisk could change the file. The restart job had authority to interpret it as root. Installing `incrontab` establishes neither that a watch was active nor that a particular write triggered a restart.
 
-The message gave me a reason to look for Vega in the installed Python packages. I found `aiovega` modules on the host. The response established that the listener handled a request and rejected it over a missing destination. I had no trace connecting it to a particular click on the FreePBX page.
+The account record settled the result of my FreePBX test. I had an interactive **Asterisk service shell with UID 999**. The DAHDI configuration exposed a second trust problem, but the identity I verified belonged to the phone service.
 
-## Following a service restart
-
-The host inventory also included `incrontab`. My notes associated a DAHDI restart with `IN_CLOSE_WRITE`, a filesystem event generated when a file opened for writing is closed. That changed where I would look for a record of a restart. A scheduled job history could miss an action initiated by a file event.
-
-The notes describe a privileged restart job. To confirm that it ran, I would want the active watch rule and a process record showing the job's effective UID. To attribute the initiating write to a person, I would also need a file audit event and a matching application session. The account entry and the browser screenshots leave that attribution open.
-
-[All investigations](../README.md)
+[Red Team](../README.md#red-team)

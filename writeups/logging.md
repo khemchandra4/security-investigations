@@ -1,5 +1,7 @@
 # Logging | A 58-second stop in the IdentitySync log
 
+**Blue Team | HTB Machine | Windows service logs**
+
 I initially recorded IIS and Windows directory services on the host. The collected directory export lists 14 users and 57 groups, but it is a snapshot. For the question of when identity synchronization was available, the service-state log is the stronger artifact.
 
 | 19 February 2026, as logged | IdentitySync event |
@@ -75,6 +77,10 @@ The four repeated timestamps account for 25 of the 29 lines. Comparing the full 
 
 The last distinct entry by time is the scheduling message. It precedes the stop request by **2 hours 44 minutes 59.552 seconds**. I could place the planned job at the boundary of the restart, but I found no job-start or completion record there. The five seconds between the command and STOPPED leave room for a job to have started.
 
-The independent heartbeat file had four entries on February 19, the last at 03:00:01. That left the 06:00 restart outside its coverage. I used the service log for the interval and left the cause and client impact open.
+The independent heartbeat file had four entries on February 19, the last at 03:00:01. That left the 06:00 restart outside its coverage.
 
-[All investigations](../README.md)
+## Verdict
+
+IdentitySync returned to RUNNING at 06:01:03 after **58 seconds in STOPPED**. The six scheduling lines describe one planned time. Counting them as six failed jobs would turn duplicate scheduling messages into invented execution results.
+
+[Read the directory analysis for this machine](logging-ad.md) | [Blue Team](../README.md#blue-team)

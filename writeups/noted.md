@@ -1,5 +1,7 @@
 # Noted | Recovering a file timeline from editor history
 
+**Blue Team | HTB Sherlock**
+
 In this Sherlock I worked from traces left by a developer's editor. Two times appeared to describe the same Java file. The backup name read `14:53:32`, while the saved session pointed to `09:53:23` UTC. I traced each timestamp back to the field that produced it.
 
 | Question | Where I looked | What I could establish |
@@ -44,8 +46,10 @@ for offset in (0, 5):
 | UTC | 14:53:32 | 5 h 00 min 08.677277 s |
 | UTC+05:00 | 09:53:32 | 8.677277 s |
 
-I chose the second offset to test the five-hour difference. The filename only records whole seconds, and neither field establishes the workstation's timezone. I would need its timezone setting for that date or an independent UTC timestamp for the backup to choose between those interpretations.
+I chose the second offset to test the five-hour difference. The filename only records whole seconds, and neither field establishes the workstation's timezone.
 
-The backup contents gave me a separate lead. The Java code named `Forela-Dev-Data.zip`. I would look for a file creation event with that name and a matching transfer record before assigning an exfiltration time. The session timestamp belongs to the source file.
+## The event I could date
 
-[All investigations](../README.md)
+The reconstructed FILETIME places the Java source modification at **2023-07-24 09:53:23.322723 UTC**. The code names `Forela-Dev-Data.zip` as its intended output. The editor preserved the source and its modification time. Neither timestamp records a completed archive or a transfer.
+
+[Blue Team](../README.md#blue-team)

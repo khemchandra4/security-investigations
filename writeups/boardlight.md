@@ -1,6 +1,6 @@
-# BoardLight | From a brochure site to three Linux identities
+# BoardLight | From a denied Dolibarr page to root
 
-**Hack The Box | Linux | Easy**
+**Red Team | HTB Machine | Linux | Easy**
 
 My first look at BoardLight turned up a company website with an About page and a contact form. By the end I had been through a CRM session, a web service account, a local user and root. The part that tripped me up was the CRM telling me **Access denied** while I was already signed in.
 
@@ -68,11 +68,12 @@ I drew out the transitions because the same word, *user*, meant something differ
 flowchart LR
     A[CRM session] -->|Website execution| B[Web process]
     B -->|Linux identity| C[www-data]
-    D[SSH session] -->|Linux identity| E[larissa]
+    C -.->|Reused database secret| D[SSH session]
+    D -->|Linux identity| E[larissa]
     E -->|Privileged helper| F[root]
 ```
 
-The gap between the two sessions is intentional. A process running as `www-data` and an SSH session for `larissa` have different login contexts. Credential reuse explains the link between them. It would be misleading to draw the SSH login as a child process of the web server.
+The dotted line represents a shared secret. A process running as `www-data` and an SSH session for `larissa` have different login contexts. Credential reuse explains the link between them. It would be misleading to draw the SSH login as a child process of the web server.
 
 ## What changed at each step
 
@@ -85,4 +86,4 @@ The gap between the two sessions is intentional. A process running as `www-data`
 
 The most misleading screen in the whole box was the access denial. Reading the rest of that page kept me from discarding a working login. The three Linux identities told the rest of the story. The web process was `www-data`, the SSH user was `larissa`, and the final shell ran as root.
 
-[All investigations](../README.md)
+[Red Team](../README.md#red-team)

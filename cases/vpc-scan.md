@@ -30,7 +30,7 @@ I built 75 rows in SQLite to check how the daily query behaves at its boundary. 
 | `192.0.2.2` | 18 | Fifteen ports on the first destination and one on the second. One accepted flow and one next-day record fall outside the selection. |
 | `192.0.2.3` | 40 | All forty rejects use port 22. |
 
-I kept the grouping and threshold together when reading the SQL.
+The rule counts ports separately for each source and destination pair.
 
 ```sql
 GROUP BY srcaddr, dstaddr
@@ -39,12 +39,8 @@ HAVING COUNT(DISTINCT dstport) > 15
 
 The forty rejects produced one distinct port. The second source is the closer edge case. Grouping only by source would combine its fifteen ports on one destination with port 16 on a second destination, turning two below-threshold groups into a match. Keeping both addresses in `GROUP BY` scopes the rule to one target at a time.
 
-Only the first pair survived. Its 17 records ran from epoch 1786579200 to 1786579217, a span of 17 seconds in the fixture. The replay checks the SQL against these invented records. The 204-row observation at the top comes from Athena.
+The first pair was the only match in the replay. Its 17 records covered 16 distinct ports in 17 seconds.
 
-## What the query detected
-
-Only the synthetic pair with **16 distinct ports** crossed the strict threshold of 15. Forty rejects on one port stayed below it. That result confirmed that the query measured breadth per destination.
-
-The live Athena result captured the controlled port sweep. It counted **204 rejected flow records across 100 ports** for one pair. The daily result retained the first and last timestamps. It could not show how the intervening records were distributed. The finding is a rejected sweep. None of those rows records an accepted connection.
+In Athena, the **204 rejected flow records across 100 ports** showed the controlled sweep. I could see the first and last timestamps for the pair. The daily result gave me no timing for the intervening records and no evidence of an accepted connection.
 
 [Blue Team](../README.md#blue-team)

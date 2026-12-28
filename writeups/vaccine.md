@@ -17,11 +17,11 @@ The form was near the bottom of the file, but its submission was handled near th
 | 7 | A response header redirects the browser. |
 | 25 | The HTML form specifies POST. |
 
-On an initial visit the browser needs the form. On submission the PHP code can make its decision before rendering the form again. The session assignment on line 6 is the important state change. The redirect on line 7 is what makes the change visible to the user.
+On submission, line 6 records the login in the session before line 7 redirects the browser. I could see that sequence because the backup contained the PHP source.
 
 ## Connecting the redirect to the next request
 
-Line 5 applies `md5` to the submitted password before comparing it. The comparison happens in PHP. The later request for the dashboard is a separate HTTP exchange. I matched the destination on line 7 against the request line in my saved browser traffic.
+Line 5 compares an `md5` hash of the submitted password in PHP. I matched the redirect destination on line 7 to a dashboard request in my browser traffic.
 
 ```http
 GET /dashboard.php?search=[value omitted] HTTP/1.1
@@ -31,15 +31,9 @@ The request includes a `Cookie` header and a `search` parameter accepted by the 
 
 I also checked what followed the redirect in `index.php`. There is no explicit `exit` or `die` after `header("Location: ...")`, so PHP can keep executing the rest of the script after sending the redirect header.
 
-## Why a source backup mattered
-
-A normal browser receives the rendered response. The backup preserved the comparison logic itself. That put authentication details outside the boundary where PHP would ordinarily execute them.
-
-After login the application exposed a search form. That was a new trust boundary. A SQL injection flaw in the search path allowed the input to alter the query. The database service processed the query, and the resulting host session ran as `postgres`. The change in identity made sense once I drew the flow as browser to PHP to PostgreSQL. I had started with a web login, yet the process doing the database work had a separate Linux identity.
-
 ## The editor was part of the permission
 
-Checking `sudo -l` as `postgres` showed passwordless permission to run `/bin/vi /etc/postgresql/11/main/pg_hba.conf` as root. Passing `-c ':!/bin/sh' /dev/null` was rejected because `sudo` matched the exact argument string. Launching the permitted command directly and issuing `:set shell=/bin/sh` followed by `:shell` inside `vi` spawned a root shell to retrieve the root flag.
+The `postgres` account could open the PostgreSQL 11 configuration file in a privileged editor. My first attempt used different arguments and the policy rejected it. The rule limited which file the editor opened, but the editor itself still ran as root.
 
 ## Which account actually had root privileges?
 
@@ -49,6 +43,6 @@ Checking `sudo -l` as `postgres` showed passwordless permission to run `/bin/vi 
 | The dashboard search reached PostgreSQL | A host shell under the database service account |
 | The delegated editor opened the configuration | A process running as root |
 
-The last row explains why the configuration contents were incidental. The operating system checked the delegated command when it launched the editor. It did not restrict the editor's remaining work to those configuration bytes. My database shell was still `postgres`, but the editor it started had root privileges. That was the decisive escalation on Vaccine.
+The editor opened a shell with root privileges. My original database session still ran as `postgres`.
 
 [Red Team](../README.md#red-team)

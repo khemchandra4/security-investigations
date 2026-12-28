@@ -16,11 +16,11 @@ Two files were only 24 bytes each, exactly enough for the global PCAP header. Th
 | 40 and 42 | The password crossed the network in cleartext. The server replied `230` just 7.389 ms later. |
 | 64 and 65 | The file request failed with `550`. |
 
-The pair at 40 and 42 gave me something more useful than a string that looked like a password. I had the server confirming that it accepted that exact value. The later error applied to a different operation. I reconstructed the [full conversation and timing](../cases/cap.md) separately.
+The `230` in frame 42 confirmed a successful login. By the time the server returned `550`, the client was already authenticated. I reconstructed the [full conversation and timing](../cases/cap.md).
 
 ## A second login as a Linux user
 
-Testing the reused FTP credentials against SSH succeeded as `nathan`. That established credential reuse independently of the capture: FTP disclosed the secret on the wire, and SSH turned it into an interactive session where I recovered `user.txt`.
+My SSH session as `nathan` confirmed credential reuse across services. I recovered the user flag in that session.
 
 ## Why a regular account could change identity
 

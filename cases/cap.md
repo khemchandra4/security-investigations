@@ -54,7 +54,7 @@ I expanded the display filter to `tcp.port == 21` to see the replies between tho
 | 40 | +1.298498 s | PASS |
 | 42 | +1.305887 s | 230, login accepted |
 
-The server took **7.389 ms** to return 230 after PASS. The longer observed gap was 1.298368 seconds between the prompt and the next client message. That distinction matters when reading a packet list with interleaved acknowledgements. The reply at frame 38 meant the server needed another step. Frame 42 established that the login succeeded.
+The client sent PASS 1.298368 seconds after the server asked for a password. The server returned `230` just **7.389 ms** later. I used the FTP messages for these timings because the packet list also included TCP acknowledgements.
 
 ## What happened after login?
 
@@ -69,8 +69,6 @@ I kept the [25 FTP commands and reply codes](../evidence/cap-ftp.csv) in frame o
 
 The distinction between `230` and `226` mattered. The first establishes login success. Both completion replies belong to listings. The file request received 550. Looking only for a successful login followed by a completion code would have made it easy to report a download that actually failed. The control exchange alone cannot tell me why the server refused it.
 
-## Verdict from the control connection
-
-The client authenticated, listed directories twice and ended the session after a rejected file request. The password was already exposed in frame 40, twenty-four frames before the failed retrieval. A failed download did nothing to prevent that disclosure.
+The password was already visible in frame 40, twenty-four frames before the failed retrieval.
 
 [Follow the credential onto the Linux host](../writeups/cap.md) | [Blue Team](../README.md#blue-team)

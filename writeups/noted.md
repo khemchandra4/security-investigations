@@ -53,8 +53,6 @@ for offset in (0, 5):
 
 I chose the second offset to test the five-hour difference. The filename only records whole seconds, and neither field establishes the workstation's timezone.
 
-## The event I could date
-
-The reconstructed FILETIME places the Java source modification at **2023-07-24 09:53:23.322723 UTC**. The code names `Forela-Dev-Data.zip` as its intended output. The editor preserved the source and its modification time. Neither timestamp records a completed archive or a transfer.
+The Java source was last modified at **2023-07-24 09:53:23.322723 UTC**. Neither timestamp tells me whether the program created or transferred `Forela-Dev-Data.zip`.
 
 [Blue Team](../README.md#blue-team)

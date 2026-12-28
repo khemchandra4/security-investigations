@@ -2,7 +2,7 @@
 
 **Red Team | HTB Machine | Linux**
 
-Initial scanning on Sea showed SSH and HTTP open. Beyond the Apache version and page title, the most actionable web observation was a PHP session cookie lacking the `HttpOnly` flag.
+I found SSH and HTTP open on Sea. The HTTP probe flagged a missing `HttpOnly` attribute on the site's PHP session cookie.
 
 ```text
 http-server-header: Apache/2.4.41 (Ubuntu)
@@ -12,9 +12,9 @@ http-cookie-flags:
         httponly flag not set
 ```
 
-## Checking the scope of the first result
+## Services on ports 22 and 80
 
-The saved service listing covered 1,000 TCP ports: 998 closed with resets and two open. SSH reported `OpenSSH 8.2p1` (Ubuntu packaging) and HTTP reported `Apache 2.4.41` (Ubuntu). The `Server` header and the HTTP service line both name Apache because they come from the same HTTP service probe.
+Of the 1,000 TCP ports I checked, 998 returned resets. The HTTP service line and the `Server` header came from the same probe.
 
 | Observation | Component identified | Version recorded |
 | --- | --- | --- |
@@ -23,8 +23,10 @@ The saved service listing covered 1,000 TCP ports: 998 closed with resets and tw
 | Page title | Web application | `Sea - Home` (CMS not identified in saved scan) |
 | `PHPSESSID` cookie flags | PHP session cookie | `HttpOnly` not set |
 
-## What the missing flag does and does not prove
+## Session cookie exposure
 
-A missing `HttpOnly` flag allows client-side JavaScript running in the same origin to read `PHPSESSID` if an XSS flaw exists, and signals weaker default session hardening. It does not by itself prove XSS, identify the underlying CMS, or give access to the server. Conversely, setting `HttpOnly` prevents reading the cookie value via `document.cookie`, but same-origin scripts can still issue authenticated requests that the browser attaches the cookie to automatically.
+The missing `HttpOnly` attribute left the cookie readable by scripts on that page. The scan established the cookie setting. It gave me no evidence of script injection or session theft.
+
+Setting `HttpOnly` would block that direct read. The browser could still attach the cookie to same-origin requests made by a script.
 
 [Red Team](../README.md#red-team)

@@ -42,7 +42,7 @@ for clock in ("09:14:42", "09:15:09"):
 09:15:09 09:15:00 09:20:00
 ```
 
-The first period ends just before 09:15:00. The second begins at that exact instant. The [Python replay](../detections/console-login/replay.py) deliberately looks for the same username in the next period and compares the source IP. That narrow check reproduces this example; checking the full account sequence across both windows catches same-period successes too (such as 09:14:55).
+The [Python replay](../detections/console-login/replay.py) looks for the same username in the next period and compares the source IP. If Sam had signed in at 09:14:55, the replay would have missed it. Checking the full account history across both periods would catch that success too.
 
 ## What changed the decision
 
@@ -50,8 +50,6 @@ In the first scenario, the three users recognised their attempts. In the second,
 
 The [triage exercise](../detections/console-login/README.md) documents both simulated tickets alongside the Python replay output.
 
-## Two decisions from the same alarm
-
-I closed the first simulated alert as expected activity after all three owners confirmed their attempts. I escalated the second as suspected compromise. Sam disputed a successful sign-in from the same source at **09:15:09 UTC**, nine seconds into the next period. Restricting the review to the failed-login window would have excluded the most important event.
+I closed the first simulated alert as expected activity after all three owners confirmed their attempts. I escalated the second as suspected compromise because Sam disputed the successful sign-in at **09:15:09 UTC**.
 
 [Blue Team](../README.md#blue-team)

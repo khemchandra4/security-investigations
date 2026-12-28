@@ -14,18 +14,16 @@ My first FreePBX test (`CVE-2025-57819` + `CVE-2025-61678`) reported a stacked S
 
 Running a second PoC for `CVE-2025-57819` gave me a shell with the prompt `asterisk@connected`. I checked the local account record and found UID 999, primary GID 1000 and a home directory at `/home/asterisk`. The sudo listing was blocked.
 
-I found the same name in the FreePBX configuration, where it identified the database; the application used `freepbxuser` to connect on localhost. The shell prompt and the database settings described two different accounts.
+In the FreePBX configuration, `asterisk` was the database name. FreePBX connected to it on localhost as `freepbxuser`.
 
 ## A second web service
 
 From the Asterisk session I reached a local listener on port 4000. It returned HTTP 400 with a JSON message saying that the Vega destination was missing. The server header identified Python 3.6 and aiohttp 2.2.4, matching `aiovega` modules on disk — including a header-driven handler expecting `X-Vega-Connection`.
 
-That response confirmed the local listener was reachable from my shell; the request ended at the missing destination check.
-
 ## The DAHDI restart
 
-I found `incrontab` among the installed utilities. My notes document the escalation hypothesis: writing to `/etc/dahdi/init.conf` (writable by `asterisk`), touching `/var/spool/asterisk/sysadmin/dahdi_restart` to trigger an `IN_CLOSE_WRITE` watch, and relying on `sysadmin_dahdi_restart` running `/etc/init.d/dahdi restart` as root.
+The Asterisk account could edit a DAHDI configuration file. A restart under a more privileged account could give those settings a wider effect. The installed `incrontab` utility supported file watches, but its presence alone said nothing about which watches were active.
 
-`incrontab` being installed on its own does not confirm an active watch, so the verified identity in this writeup is the **Asterisk service shell (UID 999)**.
+I couldn't confirm that the watch was active or that the restart ran as root. The last shell I verified ran as **`asterisk` (UID 999)**.
 
 [Red Team](../README.md#red-team)

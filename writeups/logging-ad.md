@@ -2,7 +2,7 @@
 
 **Red Team | HTB Machine | Windows and Active Directory (Enumeration snapshot)**
 
-I first saw IIS on Logging alongside Kerberos, LDAP, and the Global Catalog, placing the web server inside an Active Directory domain. This snapshot checks how nested group membership behaves in the exported directory JSON — specifically using the group with the longest direct member list (`G14`, the built-in **Denied RODC Password Replication Group**).
+I found IIS alongside Kerberos, LDAP and the Global Catalog on Logging. In the directory export, `G14` had the longest direct member list. I wanted to know how many individual users its eight entries represented.
 
 ## Rebuilding the membership list
 
@@ -54,13 +54,9 @@ print(len(direct), len(users), sorted(set(users)))
 8 6 ['U02', 'U11', 'U13']
 ```
 
-The eight direct entries expand to six user paths and **three distinct users**. Counting only direct users misses two accounts; counting every path counts `U13` four times.
-
-Because `G14` is a default RODC group, this graph checks nested-resolution logic rather than proving a privilege-escalation path. Separating built-in AD groups from custom privilege groups prevents false-positive findings during directory triage.
+I counted six paths to **three distinct users**. Only `U11` appeared directly. I reached `U02` through one group and `U13` through four.
 
 ## Domain findings from SMB and LDAP enumeration
-
-Beyond the group-membership snapshot, the preserved directory, SMB logs, and notes surfaced several concrete Active Directory issues:
 
 - **SMB share access (`wallace.everette`):** Authenticated enumeration against `DC01` showed `READ` access to `Logs`, `NETLOGON`, `SYSVOL`, and `IPC$`, while `WSUSTemp` returned `NO ACCESS`. SMB signing was required and SMBv1 was disabled.
 - **Credential exposed in a trace file:** Reading `IdentitySync_Trace_20260219.log` from the `Logs` share disclosed a `svc_recovery` bind credential in cleartext.

@@ -1,4 +1,4 @@
-# Logging | A 58-second stop in the IdentitySync log
+# Logging | A 58-second restart interval in the IdentitySync log
 
 **Blue Team | HTB Machine | Windows service logs**
 
@@ -85,6 +85,6 @@ The independent heartbeat file had four entries on February 19, the last at 03:0
 
 ## Verdict
 
-IdentitySync returned to RUNNING at 06:01:03 after **58 seconds in STOPPED**. Across the trace, 11 lines (six dated February 19) reference that single `06:00:00` scheduled time. Counting them as separate failed jobs would turn duplicate scheduling messages into invented execution results.
+IdentitySync returned to RUNNING at 06:01:03 **58 seconds after entering STOPPED**, including the three seconds from the start request to RUNNING. Across the trace, 11 lines (six dated February 19) reference that single `06:00:00` scheduled time. Counting them as separate failed jobs would turn duplicate scheduling messages into invented execution results.
 
 [Read the directory analysis for this machine](logging-ad.md) | [Blue Team](../README.md#blue-team)

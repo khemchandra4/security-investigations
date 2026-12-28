@@ -63,7 +63,7 @@ Because `G14` is a default RODC group, this graph checks nested-resolution logic
 Beyond the group-membership snapshot, the preserved directory, SMB logs, and notes surfaced several concrete Active Directory issues:
 
 - **SMB share access (`wallace.everette`):** Authenticated enumeration against `DC01` showed `READ` access to `Logs`, `NETLOGON`, `SYSVOL`, and `IPC$`, while `WSUSTemp` returned `NO ACCESS`. SMB signing was required and SMBv1 was disabled.
-- **Credential exposed in a trace file:** Reading `IdentitySync_Trace_20260219.log` from the `Logs` share disclosed a hardcoded `svc_recovery` bind credential (redacted here).
+- **Credential exposed in a trace file:** Reading `IdentitySync_Trace_20260219.log` from the `Logs` share disclosed a `svc_recovery` bind credential in cleartext.
 - **Restriction mismatch on `svc_recovery`:** Although the directory snapshot marked `svc_recovery` enabled, both SMB and LDAP authentication failed with `STATUS_ACCOUNT_RESTRICTION` / LDAP `AcceptSecurityContext error, data 52f` — consistent with account/logon restrictions overriding the raw enabled flag.
 - **Privileged groups and hosts:** RID enumeration and the directory JSON identified `Emergency Recovery`, `WSUS Administrators`, `WSUS Reporters`, `toby.brynleigh` inside `Administrators` (alongside nested `Domain Admins` / `Enterprise Admins`), and notes naming `HR01.logging.htb` as an internal SQL host.
 

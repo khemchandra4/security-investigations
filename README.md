@@ -32,7 +32,7 @@ On Cap, an FTP download failed. The password had already crossed the wire. The [
 | --- | --- |
 | [Vantage](writeups/vantage.md) | Two authenticated Swift requests returned 28 and 50 rows. A split response needed reassembly. |
 | [Cap](cases/cap.md) | FTP authentication and two directory listings succeeded. The server rejected the file request. |
-| [Logging](writeups/logging.md) | IdentitySync spent 58 seconds stopped. Six duplicate scheduling messages described one planned time. |
+| [Logging](writeups/logging.md) | IdentitySync returned to RUNNING 58 seconds after entering STOPPED. Six identical scheduling messages described one planned time. |
 | [Noted](writeups/noted.md) | A signed low word in editor history dated a Java file modification to 09:53:23 UTC. |
 
 ### Cloud monitoring

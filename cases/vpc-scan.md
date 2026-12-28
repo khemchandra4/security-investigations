@@ -12,7 +12,7 @@ The second visible column in the cropped screenshot is labeled `total_attempts`.
 
 I used a threshold above three distinct ports during exploration. The saved rule uses a stricter threshold above 15.
 
-The [SQL query](../detections/rejected_ports.sql) selects one UTC day of rejected VPC flow records, groups them by source and destination address, and returns pairs above 15 distinct destination ports. The first and last timestamps show how widely the activity was spread across that day. Multiple records can describe traffic to the same port.
+The [SQL query](../detections/rejected_ports.sql) selects one UTC day of rejected VPC flow records, groups them by source and destination address, and returns pairs above 15 distinct destination ports. The first and last timestamps bound the observation window for each pair. Multiple records can describe traffic to the same port.
 
 To check the detection locally, run this from the repository root with Python 3.
 
@@ -45,6 +45,6 @@ Only the first pair survived. Its 17 records ran from epoch 1786579200 to 178657
 
 Only the synthetic pair with **16 distinct ports** crossed the strict threshold of 15. Forty rejects on one port stayed below it. That result confirmed that the query measured breadth per destination.
 
-The live Athena result captured the controlled port sweep. It counted **204 rejected flow records across 100 ports** for one pair. Daily aggregation preserved that breadth but lost the timing within the day. The finding is a rejected sweep. None of those rows records an accepted connection.
+The live Athena result captured the controlled port sweep. It counted **204 rejected flow records across 100 ports** for one pair. The daily result retained the first and last timestamps. It could not show how the intervening records were distributed. The finding is a rejected sweep. None of those rows records an accepted connection.
 
 [Blue Team](../README.md#blue-team)

@@ -2,6 +2,8 @@
 
 **[Red Team](#red-team)** | **[Blue Team](#blue-team)** | **[Linux foundations](#linux-foundations)**
 
+Packet captures, log investigations, Active Directory membership checks, and AWS detection exercises using sanitized evidence extracts and zero-dependency Python/SQL replays (`detections/replay.py`, `detections/console-login/replay.py`).
+
 On Cap, an FTP download failed. The password had already crossed the wire. The [machine walkthrough](writeups/cap.md) follows that password into an SSH session and ends at root. The [packet analysis](cases/cap.md) reconstructs the conversation frame by frame and shows exactly what the client retrieved.
 
 ## Red Team
@@ -12,15 +14,15 @@ On Cap, an FTP download failed. The password had already crossed the wire. The [
 | --- | --- |
 | [BoardLight](writeups/boardlight.md) | A Dolibarr page said access denied while I was signed in. The session led to a web shell, a local user and root. |
 | [Cap](writeups/cap.md) | A network snapshot exposed a reused password. Python's file capabilities explained the change to UID 0. |
-| [CozyHosting](writeups/cozyhost.md) | A 95-byte response exposed an administrator session. The same SSH client appeared in two different privilege contexts. |
+| [CozyHosting](writeups/cozyhost.md) | Directory enumeration exposed Spring Boot Actuator endpoints; a 95-byte `/actuator/sessions` response returned `kanderson` session identifiers (post-session steps not preserved locally). |
 | [DevArea](writeups/devarea.md) | I matched a SOAP report to four Java classes, identified Hoverfly's service account and verified root in a separate shell. |
 | [Facts](writeups/facts.md) | The CMS pointed to MinIO. An internal bucket exposed a user's key and Facter ran with root privileges. |
-| [Sea](writeups/sea.md) | A theme identified WonderCMS. The administrator's browser and a privileged log viewer interpreted input in different ways. |
-| [Connected](writeups/connected.md) | The FreePBX login timed out. The resulting host investigation confirmed a shell under Asterisk, UID 999. |
-| [DevHub](writeups/devhub.md) | Two Linux accounts saw different sides of a root-owned service. The dispatcher accepted more tools than the interface listed. |
+| [Sea](writeups/sea.md) (Recon only) | Saved evidence covers Nmap reconnaissance (OpenSSH 8.2p1, Apache 2.4.41, `PHPSESSID` missing `HttpOnly`); post-scan steps are not preserved locally. |
+| [Connected](writeups/connected.md) | After an `ampusers` login timeout, a separate FreePBX PoC produced a shell under Asterisk (UID 999). |
+| [DevHub](writeups/devhub.md) | Two Linux accounts saw different sides of a root-owned MCP operations service whose dispatcher exposed hidden handlers. |
 | [Kobold](writeups/kobold.md) | A separate process reached Docker and read a protected host file while the original shell remained unprivileged. |
-| [Logging](writeups/logging-ad.md) | I followed nested Active Directory groups and found three users behind eight direct entries. |
-| [Vaccine](writeups/vaccine.md) (Starting Point) | A PHP backup explained the login. The dashboard led to a PostgreSQL shell and an editor running as root. |
+| [Logging](writeups/logging-ad.md) | Nested AD group deduplication on the built-in Denied RODC Password Replication Group reduced eight direct entries to three distinct users. |
+| [Vaccine](writeups/vaccine.md) (Starting Point) | Anonymous FTP exposed `backup.zip` and `index.php`; PostgreSQL SQL injection gave a `postgres` shell, and `sudo /bin/vi` enabled root escalation. |
 
 ## Blue Team
 

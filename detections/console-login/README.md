@@ -10,7 +10,13 @@ From the repository root, run `python detections/console-login/replay.py`. The s
 
 ## Example Splunk searches
 
-The results below come from the Python replay. The SPL has not been run in Splunk.
+The Splunk queries below have not been run in Splunk. Running `python detections/console-login/replay.py` from the repository root produces:
+
+```text
+09:00 UTC | 3 failures | leo, mina, nora
+09:10 UTC | 3 failures | sam
+  09:15:09 UTC | sam success | same source: True
+```
 
 Upload [console-login.jsonl](console-login.jsonl) as newline-delimited JSON into a lab index. In the input preview, verify seven events with one JSON object per event. Use the All time picker. Replace `YOUR_LAB_INDEX` with your index name and adjust the source filename filter if you renamed the file. The first search groups events by their recorded UTC epoch time even if ingestion used a different timestamp.
 

@@ -33,6 +33,11 @@ The mask preserves the low word's bits and gives **2,940,463,586**. The conversi
 The backup was named `LootAndPurge.java@2023-07-24_145332`. Its basename links it to the session entry. Its suffix has no UTC offset. I tested how much that missing field changes the sequence.
 
 ```python
+from datetime import datetime, timedelta, timezone
+
+high, low = 31047188, -1354503710
+ticks = (high << 32) | (low & 0xffffffff)
+epoch = datetime(1601, 1, 1, tzinfo=timezone.utc)
 modified = epoch + timedelta(microseconds=ticks // 10)
 suffix = "2023-07-24_145332"
 wall_time = datetime.strptime(suffix, "%Y-%m-%d_%H%M%S")

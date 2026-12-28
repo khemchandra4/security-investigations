@@ -14,7 +14,7 @@ I went back to the HTTP responses. One detail in my ffuf output made the CRM sta
 | --- | ---: | ---: | ---: | ---: |
 | Repeated page size used as the baseline | n/a | 15,949 B | n/a | n/a |
 | CRM | 200 | 6,360 B | 397 | 150 |
-| Two malformed host values | 400 | 301 B each | 26 each | 11 each |
+| Two `#`-prefixed wordlist lines | 400 | 301 B each | 26 each | 11 each |
 
 All three results differed from the baseline. Two returned HTTP 400 with identical size, word and line counts. I grouped those as likely variants of the same error response. The third was **9,589 bytes smaller** than the original page and had a substantial body of its own.
 
@@ -28,7 +28,7 @@ The login page gave me a product and a version, **Dolibarr 17.0.0**. The applica
 
 ![Dolibarr shows an access denial while the current login is visible](images/boardlight-session.png)
 
-The red banner caught my attention first. Then I noticed the current login underneath it, the account in the top right, and the Websites menu. The session had an identity. The message listed multiple reasons why the requested page might be unavailable, including a disabled module or insufficient permissions. I couldn't tell which one applied from the banner alone.
+The red banner caught my attention first. Then I noticed the current login underneath it, the account in the top right, and the active `Websites` menu (while `Setup`, `Admin Tools`, and `Users & Groups` appeared greyed out). The session had an identity; the banner alone did not distinguish a disabled module from insufficient permissions.
 
 ## From Dolibarr to the web service account
 
@@ -40,7 +40,7 @@ The result in my terminal made that distinction concrete. My shell was running a
 
 I followed the application directory back to its configuration. This is the listing I kept.
 
-![The live configuration beside an example and an older copy](images/boardlight-config-list.png)
+![The live configuration listed with an example and an older copy](images/boardlight-config-list.png)
 
 | File | What it told me |
 | --- | --- |
@@ -54,11 +54,7 @@ That was the point where the scope changed. A database credential had also been 
 
 ## From the local account to root
 
-With a regular user session established, I wanted to know which programs could run with a different effective identity. I reviewed the files with the set-user-ID bit set. The entries that stood out belonged to **Enlightenment**, a desktop environment on a machine I had encountered through web and SSH services.
-
-A setuid executable can run with the effective UID of its owner. For a root-owned helper that means a standard user can request a privileged operation. The security question is how narrowly the helper constrains that operation.
-
-The relevant flaw was **CVE-2022-37706** in `enlightenment_sys`. The helper handled a filesystem path unsafely when passing work to a shell. That put shell interpretation inside a privileged operation. I reached a root shell and recovered the root flag.
+With a regular user session established, I checked setuid binaries and found **Enlightenment** helpers on a headless web/SSH host. The relevant flaw was **CVE-2022-37706** in `enlightenment_sys`, which passed a filesystem path unsafely to a shell while running with root privileges. I reached a root shell and recovered the root flag.
 
 ## Reconstructing the identities
 

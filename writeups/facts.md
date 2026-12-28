@@ -4,7 +4,7 @@
 
 I found Camaleon CMS 2.9.0 behind nginx. The administration page led me to the filesystem settings, where I found S3 storage enabled and a bucket named `randomfacts`.
 
-![Camaleon filesystem settings with S3 storage enabled](images/facts-storage-settings.png)
+![S3 storage checkbox enabled in Camaleon filesystem settings](images/facts-storage-settings.png)
 
 ## Which service held the files?
 
@@ -30,7 +30,7 @@ I tested the key against both accounts. The successful login was `trivia`. My sh
 
 The sudo policy allowed `trivia` to run Facter as any user without a password. I inspected the Ruby entry point and saw it pass the processed arguments to a launcher. I wanted to know whether the privileged process would execute a custom fact I supplied.
 
-It did. After the test, the file listing showed that Bash still belonged to root and now had both set-user-ID and set-group-ID permissions. I opened a separate shell and checked its identity. It reported `root`, and I read the root flag from `/root`.
+It did. After running the custom fact, `ls -l` showed `/bin/bash` still owned by root with both set-user-ID and set-group-ID bits set. Running `bash -p` yielded a root shell, and I read the root flag from `/root`.
 
 The storage permission gave me access to the key. The host's Facter policy gave me the authority to run my own Ruby code as root.
 

@@ -1,3 +1,5 @@
+-- Note: The offline SQLite replay fixture uses start_time and end_time.
+-- AWS VPC Flow Logs Parquet tables in Athena use start and "end".
 SELECT
     srcaddr,
     dstaddr,

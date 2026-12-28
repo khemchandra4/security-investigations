@@ -27,27 +27,16 @@ The 634-byte response was the Spring Boot Actuator index. Its linked resources e
 
 ## A session is already authenticated state
 
-The 95-byte session response was the link between the management interface and the dashboard. The session cookie opened the dashboard in my browser. A login form asks for proof of identity. On subsequent requests the application recognises a session identifier and retrieves the identity associated with it. That makes the identifier itself sensitive for as long as the session remains valid.
+The 95-byte `/actuator/sessions` response exposed active `kanderson` session identifiers alongside an `UNAUTHORIZED` entry. Presenting one of those session cookies granted access to the admin dashboard without going through the login form. Because session cookies represent already-authenticated state, exposing them via Actuator bypasses credential verification for as long as the session remains valid.
 
-## What ran behind the dashboard
+## Evidence boundary
 
-The dashboard offered to configure an SSH connection. That explains the jump from a browser to a Linux process on CozyHosting. The Java application built a system command from the submitted connection details. The shell interpreted part of the input as instructions, giving the application account `app` command execution on the server.
-
-There were two independent identity checks after that. The Spring application used a database login stored in its packaged configuration. PostgreSQL held a separate set of accounts for the hosting site. The password shared between the site's administrator and the local user `josh` came from that second set. Confusing the database login with the website login skips the reason the local account became accessible.
-
-## Why SSH appears twice
-
-| Stage | Who started the SSH client | Effect |
-| --- | --- | --- |
-| Dashboard | The Java service | Command execution inherited the application account. |
-| Local delegation | The system allowed `josh` to run the client as root. | Local work performed by that client inherited elevated privileges. |
-
-The last privilege change happened on CozyHosting itself. The SSH client could start a local helper as root before any remote login finished. The first SSH feature exposed the application account. The second gave the local user root authority.
+My preserved lab record stops after stealing the `kanderson` cookie and submitting an SSH connection request through the admin dashboard. The post-session execution, database credential recovery, and local privilege escalation transcripts were not saved in my original notes, so I am not presenting those later steps as verified terminal output here.
 
 <details>
 <summary>Check the seven nonempty responses against the CSV</summary>
 
-From the repository root I grouped the exported measurements by the exact size label. Keeping the scanner's KB labels avoids inventing byte precision for the larger responses.
+From the repository root I grouped the exported measurements by the exact size label printed by `dirsearch` without rounding or converting the KB values.
 
 ```python
 import csv

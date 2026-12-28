@@ -2,7 +2,7 @@
 
 **Blue Team | HTB Sherlock | Guided review**
 
-Guided Sherlock retrospective, based on the Cyberjunkie and Sebh24 walkthrough and 0xdf's timeline. The key distinction is between an authentication being accepted and a terminal being assigned to the account.
+I wrote this guided Sherlock retrospective from the Cyberjunkie and Sebh24 walkthrough and 0xdf's timeline. The key distinction is between an authentication being accepted and a terminal being assigned to the account.
 
 ## Reconstructing the session
 

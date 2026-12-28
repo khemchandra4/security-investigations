@@ -26,8 +26,8 @@ The new account could read the operations server source. The file belonged to `a
 
 The Flask service required an API key for both listing and calling tools. The listing returned four entries from `VISIBLE_TOOLS` covering status, services, disk usage and logs. The call handler checked a larger collection that also included `HIDDEN_TOOLS`.
 
-One hidden handler could return the root SSH private key. The process listing explained how the service had permission to read that file. I also found that the advertised Jupyter PID of 9012 was hardcoded, so I used the process record for ownership evidence.
+One hidden handler could return the root SSH private key (`ops._admin_dump` with confirmation and target parameters). The process listing explained how the service had permission to read that file. I also found that the advertised Jupyter PID of 9012 was hardcoded, so I used the process record for ownership evidence.
 
-My two shell prompts showed the progression from `mcp-dev` to `analyst`. I recorded root access through the administrative handler in my lab summary. The key detail in the code was that the service had two different lists. Removing an operation from the tool listing left the privileged handler available to the dispatcher.
+My saved notes preserve the progression from `mcp-dev` to `analyst` and the hidden-handler source analysis. No root SSH login transcript or `root.txt` output was preserved in my original notes. The key detail in the code was that the service checked two different tool lists: removing an operation from `VISIBLE_TOOLS` left the privileged handler callable through the dispatcher.
 
 [Red Team](../README.md#red-team)

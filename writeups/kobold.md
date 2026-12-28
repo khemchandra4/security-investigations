@@ -2,7 +2,7 @@
 
 **Red Team | HTB Machine**
 
-My first scan showed SSH and nginx on ports 80 and 443. The transcript accounted for 1,000 TCP ports, including 997 closed ports. A second scan with wider coverage turned up Arcane on port 3552 and PrivateBin on port 8080.
+My first scan showed SSH and nginx on ports 80 and 443. The preserved Nmap transcript covers 1,000 TCP ports, including 997 closed ports. My summary notes also record a full-port scan finding Arcane on port 3552 and PrivateBin on port 8080 (that raw `-p-` output was not preserved locally).
 
 The certificate covered subdomains of `kobold.htb`. I found two sites under that name, one for MCPJam Inspector and one for PrivateBin.
 
@@ -22,7 +22,7 @@ I checked the shell's identity before looking at Docker.
 uid=1001(ben) gid=1001(ben) groups=1001(ben),37(operator)
 ```
 
-The shell listed `operator` as its only supplementary group. Docker was absent. An interactive attempt to change groups hung, so I checked what happened in a separate process running with the Docker group.
+The shell listed `operator` as its only supplementary group; `docker` was absent. An interactive `newgrp` attempt hung, so my notes ran `sg docker -c` to execute commands under the `docker` group in a separate process (the preserved notes do not include `/etc/group` or the mechanism allowing `operator` to switch to `docker`).
 
 That process successfully listed local images. I saw MySQL and `privatebin/nginx-fpm-alpine` tagged `2.0.2`. The daemon had accepted the request despite the group list I had seen in the original shell.
 

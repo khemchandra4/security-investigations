@@ -12,7 +12,7 @@ I opened the administration and support links. FreePBX presented its own login p
 
 My first FreePBX test reported an administrator row inserted into `ampusers`. The next request timed out during login. I had a message about a database change and no confirmation of an authenticated browser session.
 
-A later test gave me a shell with the prompt `asterisk@connected`. I checked the local account record and found UID 999, primary GID 1000 and a home directory at `/home/asterisk`. The sudo listing was blocked.
+Running a second PoC for the same FreePBX issue (`CVE-2025-57819`) gave me a shell with the prompt `asterisk@connected`. I checked the local account record and found UID 999, primary GID 1000 and a home directory at `/home/asterisk`. The sudo listing was blocked.
 
 I found the same name in the FreePBX configuration. Here it identified the database. The application used `freepbxuser` to connect to that database on localhost. The shell prompt and the database settings described two different accounts.
 
@@ -28,6 +28,6 @@ I found `incrontab` among the installed utilities. My notes describe a DAHDI res
 
 There are two distinct permissions here. Asterisk could change the file. The restart job had authority to interpret it as root. Installing `incrontab` establishes neither that a watch was active nor that a particular write triggered a restart.
 
-The account record settled the result of my FreePBX test. I had an interactive **Asterisk service shell with UID 999**. The DAHDI configuration exposed a second trust problem, but the identity I verified belonged to the phone service.
+The account record settled the result of the second FreePBX PoC: an interactive **Asterisk service shell with UID 999**. The DAHDI configuration noted a potential privileged-restart path, though without an active `incrontab` listing the only identity verified here belongs to the phone service.
 
 [Red Team](../README.md#red-team)

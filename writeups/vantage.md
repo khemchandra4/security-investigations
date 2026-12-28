@@ -51,7 +51,7 @@ The first file matches the user data described in the lab. Adding the second fil
 
 ## How closely did the two clocks agree?
 
-The controller file contains 24,368 packet records and the web-server file contains 21,650. Their recorded windows overlap from 09:37:36 to 09:49:58 UTC on July 1, 2025, to the nearest displayed second. Both use Linux cooked capture v2, which matters when locating the IP header.
+The controller file contains 24,368 packet records and the web-server file contains 21,650. Their recorded windows overlap from 09:37:36 to 09:49:58 UTC on 1 July 2025, to the nearest displayed second. Both use Linux cooked capture v2, which matters when locating the IP header.
 
 ![Overlapping controller and web server capture windows in UTC](images/vantage-timeline.svg)
 

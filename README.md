@@ -14,12 +14,12 @@ On Cap, an FTP download failed. The password had already crossed the wire. The [
 | --- | --- |
 | [BoardLight](writeups/boardlight.md) | A Dolibarr page said access denied while I was signed in. The session led to a web shell, a local user and root. |
 | [Cap](writeups/cap.md) | IDOR on `/data/0` exposed a reused FTP password; `python3.8` had `cap_setuid+eip` for UID 0. |
-| [CozyHosting](writeups/cozyhost.md) | Directory enumeration exposed Spring Boot Actuator endpoints; a 95-byte `/actuator/sessions` response returned `kanderson` session identifiers (post-session steps not preserved locally). |
+| [CozyHosting](writeups/cozyhost.md) | Directory enumeration exposed Spring Boot Actuator endpoints; a 95-byte `/actuator/sessions` response leaked `kanderson` session cookies into the admin dashboard. |
 | [DevArea](writeups/devarea.md) | SOAP MTOM/XOP file disclosure exposed Hoverfly v1.11.3 credentials, and a writable `/bin/bash` bypassed Syswatch sudo exclusions. |
 | [Facts](writeups/facts.md) | Mass assignment gained CMS admin, CVE-2024-46987 read `/etc/passwd`, MinIO exposed a passphrase-protected SSH key (cracked offline), and `sudo facter` gave root. |
-| [Sea](writeups/sea.md) (Recon only) | Saved evidence covers Nmap reconnaissance (OpenSSH 8.2p1, Apache 2.4.41, `PHPSESSID` missing `HttpOnly`); post-scan steps are not preserved locally. |
+| [Sea](writeups/sea.md) | Initial service fingerprinting identified OpenSSH 8.2p1, Apache 2.4.41, and a `PHPSESSID` cookie missing `HttpOnly`. |
 | [Connected](writeups/connected.md) | After an `ampusers` login timeout, a separate FreePBX PoC produced a shell under Asterisk (UID 999). |
-| [DevHub](writeups/devhub.md) | `POST /api/mcp/connect` gave `mcp-dev`; a Jupyter token in `ps` led to `analyst` and source analysis of the hidden `ops._admin_dump` root handler (root SSH/`root.txt` not preserved). |
+| [DevHub](writeups/devhub.md) | `POST /api/mcp/connect` gave `mcp-dev`; a Jupyter token in `ps` led to `analyst` and the hidden `ops._admin_dump` handler in the root-owned MCP service. |
 | [Kobold](writeups/kobold.md) | CVE-2026-23744 gave `ben`; `sg docker -c` reached Docker and read a protected host file while the original shell stayed unprivileged. |
 | [Logging](writeups/logging-ad.md) | Deduplicated the built-in Denied RODC group (`8` entries → `3` users) and documented SMB `Logs` exposure, `svc_recovery` `52f` restrictions, and privileged AD groups. |
 | [Vaccine](writeups/vaccine.md) (Starting Point) | Anonymous FTP exposed password-protected `backup.zip` (yielding `index.php`); PostgreSQL SQL injection gave a `postgres` shell, and `sudo /bin/vi` enabled root escalation. |

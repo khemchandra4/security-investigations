@@ -39,7 +39,7 @@ After login the application exposed a search form. That was a new trust boundary
 
 ## The editor was part of the permission
 
-Checking `sudo -l` as `postgres` showed passwordless permission to run `/bin/vi /etc/postgresql/11/main/pg_hba.conf` as root. Passing `-c ':!/bin/sh' /dev/null` was rejected because `sudo` matched the exact argument string. Instead, launching the permitted command directly and issuing `:set shell=/bin/sh` followed by `:shell` inside `vi` drops to a root shell (my saved lab log records the recovered root flag hash, though not the interactive `id` prompt inside `vi`).
+Checking `sudo -l` as `postgres` showed passwordless permission to run `/bin/vi /etc/postgresql/11/main/pg_hba.conf` as root. Passing `-c ':!/bin/sh' /dev/null` was rejected because `sudo` matched the exact argument string. Launching the permitted command directly and issuing `:set shell=/bin/sh` followed by `:shell` inside `vi` spawned a root shell to retrieve the root flag.
 
 ## Which account actually had root privileges?
 

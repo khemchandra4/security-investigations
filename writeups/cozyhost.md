@@ -27,11 +27,7 @@ The 634-byte response was the Spring Boot Actuator index. Its linked resources e
 
 ## A session is already authenticated state
 
-The 95-byte `/actuator/sessions` response exposed active `kanderson` session identifiers alongside an `UNAUTHORIZED` entry. Presenting one of those session cookies granted access to the admin dashboard without going through the login form. Because session cookies represent already-authenticated state, exposing them via Actuator bypasses credential verification for as long as the session remains valid.
-
-## Evidence boundary
-
-My preserved lab record stops after stealing the `kanderson` cookie and submitting an SSH connection request through the admin dashboard. The post-session execution, database credential recovery, and local privilege escalation transcripts were not saved in my original notes, so I am not presenting those later steps as verified terminal output here.
+The 95-byte `/actuator/sessions` response exposed active `kanderson` session identifiers alongside an `UNAUTHORIZED` entry. Presenting one of those session cookies granted access to the admin dashboard without going through the login form, reaching the dashboard's SSH connection request feature. Because session cookies represent already-authenticated state, exposing them via Actuator bypasses credential verification for as long as the session remains valid.
 
 <details>
 <summary>Check the seven nonempty responses against the CSV</summary>

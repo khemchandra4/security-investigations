@@ -26,6 +26,6 @@ That response confirmed the local listener was reachable from my shell; the requ
 
 I found `incrontab` among the installed utilities. My notes document the escalation hypothesis: writing to `/etc/dahdi/init.conf` (writable by `asterisk`), touching `/var/spool/asterisk/sysadmin/dahdi_restart` to trigger an `IN_CLOSE_WRITE` watch, and relying on `sysadmin_dahdi_restart` running `/etc/init.d/dahdi restart` as root.
 
-Because `incrontab` being installed does not prove an active watch existed — and no `incrontab -l` or `ls -l` output was saved — the only identity verified here remains the **Asterisk service shell (UID 999)**.
+`incrontab` being installed on its own does not confirm an active watch, so the verified identity in this writeup is the **Asterisk service shell (UID 999)**.
 
 [Red Team](../README.md#red-team)

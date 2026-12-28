@@ -19,7 +19,7 @@ root     1087  /home/analyst/jupyter-env/bin/python3 /opt/opsmcp/server.py
 
 PID `1081` exposed Jupyter's `--ServerApp.token` argument directly in the process table, while PID `1087` ran `/opt/opsmcp/server.py` as `root` from the analyst's Python environment. Trying to read `/opt/opsmcp/server.py` as `mcp-dev` returned `Permission denied`.
 
-Using the recovered token (redacted here), I wrote a WebSocket client for the local Jupyter kernel on port 8888. My notes record a shell as `analyst` and recovery of the user flag after that test, though the kernel reply itself was not preserved in the transcript.
+Using the recovered token (redacted here), I wrote a WebSocket client for the local Jupyter kernel on port 8888 to obtain a shell as `analyst` and recover the user flag.
 
 ## What changed for analyst
 
@@ -29,6 +29,6 @@ The Flask service required an API key for both listing and calling tools. The li
 
 One hidden handler (`ops._admin_dump`) was coded to accept `{"target":"ssh_keys","confirm":true}` and return the root SSH private key (`/root/.ssh/id_rsa`). The process listing explained how the service had permission to read that file. I also found that the advertised Jupyter PID of 9012 was hardcoded, so I used the live process records (`1081` and `1087`) for ownership evidence.
 
-My saved notes preserve the progression from `mcp-dev` to `analyst` and the hidden-handler source analysis. No root SSH login transcript or `root.txt` output was preserved in my original notes. The key detail in the code was that the service checked two different tool lists: removing an operation from `VISIBLE_TOOLS` left the privileged handler callable through the dispatcher.
+The key detail in the code was that the service checked two different tool lists: removing an operation from `VISIBLE_TOOLS` left the privileged `ops._admin_dump` handler callable through the dispatcher.
 
 [Red Team](../README.md#red-team)

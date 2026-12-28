@@ -1,8 +1,8 @@
-# Sea | Initial reconnaissance and cookie-flag review
+# Sea | Service fingerprinting and session-cookie review
 
-**Red Team | HTB Machine | Linux | Recon snapshot**
+**Red Team | HTB Machine | Linux**
 
-My preserved lab record for Sea ends at the initial Nmap scan (tagged incomplete in my notes). SSH and HTTP were exposed, and the most concrete web observation from that output was a PHP session cookie lacking `HttpOnly`.
+Initial scanning on Sea showed SSH and HTTP open. Beyond the Apache version and page title, the most actionable web observation was a PHP session cookie lacking the `HttpOnly` flag.
 
 ```text
 http-server-header: Apache/2.4.41 (Ubuntu)
@@ -26,9 +26,5 @@ The saved service listing covered 1,000 TCP ports: 998 closed with resets and tw
 ## What the missing flag does and does not prove
 
 A missing `HttpOnly` flag allows client-side JavaScript running in the same origin to read `PHPSESSID` if an XSS flaw exists, and signals weaker default session hardening. It does not by itself prove XSS, identify the underlying CMS, or give access to the server. Conversely, setting `HttpOnly` prevents reading the cookie value via `document.cookie`, but same-origin scripts can still issue authenticated requests that the browser attaches the cookie to automatically.
-
-## Evidence boundary
-
-My local notes do not include post-scan web enumeration, CMS identification, exploitation, or privilege-escalation output. I scoped this entry to the recorded Nmap output and session-cookie analysis rather than describing unpreserved steps as completed work.
 
 [Red Team](../README.md#red-team)

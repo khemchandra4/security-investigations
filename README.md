@@ -2,27 +2,25 @@
 
 **[Red Team](#red-team)** | **[Blue Team](#blue-team)** | **[Linux foundations](#linux-foundations)**
 
-Packet captures, log investigations, Active Directory membership checks, and AWS detection exercises using sanitized evidence extracts and zero-dependency Python/SQL replays (`detections/replay.py`, `detections/console-login/replay.py`).
-
 On Cap, an FTP download failed. The password had already crossed the wire. The [machine walkthrough](writeups/cap.md) follows that password into an SSH session and ends at root. The [packet analysis](cases/cap.md) reconstructs the conversation frame by frame and shows which commands succeeded and which failed.
 
 ## Red Team
 
 ### Hack The Box machines
 
-| Machine | How access changed |
+| Machine | Finding |
 | --- | --- |
 | [BoardLight](writeups/boardlight.md) | A Dolibarr page said access denied while I was signed in. The session led to a web shell, a local user and root. |
-| [Cap](writeups/cap.md) | IDOR on `/data/0` exposed a reused FTP password; `python3.8` had `cap_setuid+eip` for UID 0. |
-| [CozyHosting](writeups/cozyhost.md) | Directory enumeration exposed Spring Boot Actuator endpoints; a 95-byte `/actuator/sessions` response leaked `kanderson` session cookies into the admin dashboard. |
-| [DevArea](writeups/devarea.md) | SOAP MTOM/XOP file disclosure exposed Hoverfly v1.11.3 credentials, and a writable `/bin/bash` bypassed Syswatch sudo exclusions. |
-| [Facts](writeups/facts.md) | Mass assignment gained CMS admin, CVE-2024-46987 read `/etc/passwd`, MinIO exposed a passphrase-protected SSH key (cracked offline), and `sudo facter` gave root. |
-| [Sea](writeups/sea.md) | Initial service fingerprinting identified OpenSSH 8.2p1, Apache 2.4.41, and a `PHPSESSID` cookie missing `HttpOnly`. |
-| [Connected](writeups/connected.md) | After an `ampusers` login timeout, a separate FreePBX PoC produced a shell under Asterisk (UID 999). |
-| [DevHub](writeups/devhub.md) | `POST /api/mcp/connect` gave `mcp-dev`; a Jupyter token in `ps` led to `analyst` and the hidden `ops._admin_dump` handler in the root-owned MCP service. |
-| [Kobold](writeups/kobold.md) | CVE-2026-23744 gave `ben`; `sg docker -c` reached Docker and read a protected host file while the original shell stayed unprivileged. |
-| [Logging](writeups/logging-ad.md) | Deduplicated the built-in Denied RODC group (`8` entries → `3` users) and documented SMB `Logs` exposure, `svc_recovery` `52f` restrictions, and privileged AD groups. |
-| [Vaccine](writeups/vaccine.md) (Starting Point) | Anonymous FTP exposed password-protected `backup.zip` (yielding `index.php`); PostgreSQL SQL injection gave a `postgres` shell, and `sudo /bin/vi` enabled root escalation. |
+| [Cap](writeups/cap.md) | A password exposed in an FTP capture also worked for SSH. A Python file capability explained the change to root. |
+| [CozyHosting](writeups/cozyhost.md) | Of 68 successful HTTP responses, 61 were empty. A 95-byte response exposed an active dashboard session. |
+| [DevArea](writeups/devarea.md) | The SOAP response identified the Hoverfly service account. A writable interpreter undermined the restrictions on Syswatch. |
+| [Facts](writeups/facts.md) | The CMS storage settings led to a MinIO bucket containing a private key. I traced the final change to root to Facter. |
+| [Sea](writeups/sea.md) | SSH and HTTP were the only open ports in the sample. The PHP session cookie lacked `HttpOnly`. |
+| [Connected](writeups/connected.md) | The FreePBX login timed out. I later confirmed a shell as the Asterisk service account, UID 999. |
+| [DevHub](writeups/devhub.md) | The operations service could run a handler that its tool list omitted. I confirmed that difference in the source as `analyst`. |
+| [Kobold](writeups/kobold.md) | My original shell stayed unprivileged. A separate process reached Docker and read a protected host file. |
+| [Logging](writeups/logging-ad.md) | Eight entries in one Active Directory group led to three distinct users. A service trace exposed a credential. |
+| [Vaccine](writeups/vaccine.md) (Starting Point) | The backup contained the PHP login code. The dashboard led to a PostgreSQL shell and an editor running as root. |
 
 ## Blue Team
 
@@ -36,6 +34,8 @@ On Cap, an FTP download failed. The password had already crossed the wire. The [
 | [Noted](writeups/noted.md) | A signed low word in editor history dated a Java file modification to 09:53:23 UTC. |
 
 ### Cloud monitoring
+
+Both exercises include a local replay using Python and synthetic events. The [flow-log replay](detections/replay.py) runs the port-count query in SQLite.
 
 | Case | Finding |
 | --- | --- |

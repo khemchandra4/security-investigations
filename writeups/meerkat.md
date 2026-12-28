@@ -4,13 +4,13 @@
 
 I wrote this guided review from DroidForensics' Meerkat walkthrough. Suricata alerts and a packet capture describe activity against Forela's Bonita business-management service. The supplied capture is pcapng despite its `.pcap` extension, which can explain why some tools reject it.
 
-## Alert context, then transaction evidence
+## What triggered the alerts?
 
-One recurring Suricata signature is `ET WEB_SPECIFIC_APPS Bonitasoft Default User Login Attempt M1 (Possible Staging for CVE-2022-25237)`. It points toward the Bonita login surface and the vulnerability investigation. Counting those alerts measures signature matches.
+Suricata repeatedly flagged `ET WEB_SPECIFIC_APPS Bonitasoft Default User Login Attempt M1 (Possible Staging for CVE-2022-25237)`. The alert count told me how often the signature matched. I checked the HTTP replies to see which login worked.
 
 ## Matching the HTTP exchange
 
-In the capture, repeated `POST /bonita/loginservice` requests receive `401` responses, then the pattern breaks with another login POST followed by `204`. A 204 has no response body, so its significance is the break from the repeated 401 failures. I treated the 204 as a candidate change in session state.
+The server answered repeated `POST /bonita/loginservice` requests with `401`. Then one POST got a `204`. That was the first sign that the application might have granted access.
 
 | Field | What it let me distinguish |
 | --- | --- |
@@ -25,6 +25,6 @@ Suricata assigns its flow IDs independently of Wireshark's stream numbers. The t
 
 The request immediately preceding the 204 contained the working login combination in DroidForensics' reconstruction. That pairing identifies the successful transaction in the run of failures. A 204 indicates success with no response body, so I read it in the context of this particular login service.
 
-NetworkMiner displayed 72 extracted items, including cookies, misparsed fields and duplicates. Even after hiding cookies the list contained repeated values. The reported estimate of 50 to 70 combinations answers a different question. My finding is **one identified successful Bonita login**. Reporting 72 distinct attempts from that list would overcount the evidence.
+NetworkMiner displayed 72 items, including cookies, misparsed fields and duplicates. Hiding cookies still left repeated values. The reported estimate was 50 to 70 combinations. I could identify **one successful Bonita login** from the HTTP exchange.
 
 [Blue Team](../README.md#blue-team)

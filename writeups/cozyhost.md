@@ -19,15 +19,15 @@ I went back to the output and grouped the HTTP 200 entries by the size printed b
 | 10 KB | 1 | Request mappings |
 | 124 KB | 1 | Application components |
 
-**61 of 68** successes, just under 90%, had no body. The remaining responses also challenged my assumption that larger meant more interesting. The component list was by far the largest. The 95-byte response told me more about authentication.
+**61 of 68** HTTP 200 responses had no body. Of the seven left, the 124 KB component list was the largest, but the 95-byte response held the session information.
 
 ## Identifying the application behind nginx
 
 The 634-byte response was the Spring Boot Actuator index. Its linked resources explained the seemingly unrelated JSON responses. Health described service status, mappings described how the application routed requests, and beans described objects managed by Spring. The server banner had only identified the web server facing my browser.
 
-## A session is already authenticated state
+## The session that opened the dashboard
 
-The 95-byte `/actuator/sessions` response exposed active `kanderson` session identifiers alongside an `UNAUTHORIZED` entry. Presenting one of those session cookies granted access to the admin dashboard without going through the login form, reaching the dashboard's SSH connection request feature. Because session cookies represent already-authenticated state, exposing them via Actuator bypasses credential verification for as long as the session remains valid.
+The 95-byte session response mixed an `UNAUTHORIZED` entry with active session IDs. The dashboard recognised the session I used and showed its SSH connection feature without asking for a password.
 
 <details>
 <summary>Check the seven nonempty responses against the CSV</summary>

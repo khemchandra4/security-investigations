@@ -19,7 +19,7 @@ I indexed the controller responses by the exact value of `X-Subject-Token` and l
 | 09:45:22.533885 | 16383 | 09:45:23.060797 | 16398 | 526.912 ms |
 | 09:45:46.861743 | 17116 | 09:45:47.435106 | 17139 | 573.363 ms |
 
-That links each request to a specific credential issuance. Two distinct tokens alone cannot tell me how many people were operating the client.
+I could tell which token each request used. The two tokens alone couldn't tell me how many people operated the client.
 
 ## Counting the records in each response
 
@@ -47,7 +47,7 @@ def count_records(body, content_length):
 | 16529 | 1,367 | 3 | 28 |
 | 17258 and 17259 | 2,855 | 4 | 50 |
 
-The first file matches the user data described in the lab. Adding the second file's rows to the exposed user count would assume both files describe distinct people. The capture establishes delivery of both bodies to the network observation point. It leaves open what the client saved.
+The first file matched the lab's description of the user data. I could see both complete responses at the capture point. I couldn't tell what the client saved.
 
 ## How closely did the two clocks agree?
 
@@ -55,9 +55,9 @@ The controller file contains 24,368 packet records and the web-server file conta
 
 ![Overlapping controller and web server capture windows in UTC](images/vantage-timeline.svg)
 
-I compared IPv4 TCP segments carrying at least 32 bytes of payload. For each, the comparison used source and destination addresses, ports, TCP sequence number and a digest of the payload. There were **48 distinct signatures present in both files**. That gives concrete points where the two records agree, without assuming their clocks were synchronized or printing packet contents. The figure counts signatures, so it shouldn't be read as 48 sessions or 48 user actions.
+I compared IPv4 TCP segments carrying at least 32 bytes of payload. I matched source and destination addresses, ports, TCP sequence number and a digest of the payload. I found **48 distinct signatures in both files**. Each match gave me two timestamps for the same segment without exposing the packet contents.
 
-The 48 shared signatures span **21 endpoint pairs**. Each signature appears once per capture, so the timestamp comparison has one counterpart for every match. The median absolute difference between corresponding records was **0.232 milliseconds**. That supports close timing agreement for this sample. The difference includes the time between observation points as well as any difference between the recording clocks.
+The 48 signatures span **21 endpoint pairs**. Each signature appears once per capture. The median absolute difference between paired timestamps was **0.232 milliseconds**. That includes both the time between observation points and any difference between the clocks.
 
 ## Rebuilding the timing comparison
 
@@ -84,7 +84,7 @@ print(median(delta), "microseconds")
 232.0 microseconds
 ```
 
-That resolved an apparent discrepancy in my counts. I had 42 directional flows because each of the 21 endpoint pairs appeared in both directions. The sub-millisecond median is small compared with the 75-second gap in the lab timeline. The packet matches support comparing those two clocks. The packet timestamps alone cannot connect a dashboard user to the later downloads.
+I counted 42 directional flows because each of the 21 endpoint pairs appeared in both directions. The median difference was small enough for me to compare the two captures across the 75-second gap in the lab timeline. The timestamps alone couldn't link a dashboard user to the later downloads.
 
 ## Which file held the 28 records?
 

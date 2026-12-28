@@ -8,9 +8,9 @@ The DevHub homepage linked to an MCP Inspector, an analytics dashboard and a cod
 
 That count described the Inspector session. Posting a crafted `serverConfig` command to `POST /api/mcp/connect` on port 6274 gave me a shell on DevHub. The identity output showed UID and GID 1001, both named `mcp-dev`, with no supplementary groups.
 
-## Two processes worth noting in `ps`
+## Jupyter and the operations server
 
-Searching the process list surfaced both the Jupyter Lab server and the root-owned operations service:
+Both processes used the analyst's Python environment.
 
 ```text
 analyst  1081  /home/analyst/jupyter-env/bin/python3 /home/analyst/jupyter-env/bin/jupyter-lab --ip=127.0.0.1 --port=8888 --no-browser --notebook-dir=/home/analyst/notebooks --ServerApp.token=[REDACTED]
@@ -27,8 +27,8 @@ The new account could read the operations server source. The file belonged to `a
 
 The Flask service required an API key for both listing and calling tools. The listing returned four entries from `VISIBLE_TOOLS` covering status, services, disk usage and logs. The call handler checked a larger collection that also included `HIDDEN_TOOLS`.
 
-One hidden handler (`ops._admin_dump`) was coded to accept `{"target":"ssh_keys","confirm":true}` and return the root SSH private key (`/root/.ssh/id_rsa`). The process listing explained how the service had permission to read that file. I also found that the advertised Jupyter PID of 9012 was hardcoded, so I used the live process records (`1081` and `1087`) for ownership evidence.
+One hidden handler could read a private SSH key. The live process list showed why the service had permission to read that file. The Jupyter PID in the health response was a constant, so I used the process records to check ownership.
 
-The key detail in the code was that the service checked two different tool lists: removing an operation from `VISIBLE_TOOLS` left the privileged `ops._admin_dump` handler callable through the dispatcher.
+I could trace `ops._admin_dump` through the dispatcher even though it was missing from the tool listing. I verified the handler in the source. My last confirmed shell was `analyst`.
 
 [Red Team](../README.md#red-team)

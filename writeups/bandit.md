@@ -49,9 +49,9 @@ The same technique works for counting repeated values in logs, with one qualific
 
 ## Reading the next file layer
 
-Later levels mixed Base64, gzip, bzip2 and tar. I learned to ask what the current bytes represented after every transformation. Decoding Base64 gives bytes. Decompression restores a stream. Extracting an archive recovers its members. A filename can stay misleading through all three operations.
+Later levels mixed Base64, gzip, bzip2 and tar. After decoding Base64, I still had to work out whether to decompress a stream or extract files from an archive. The filename could mislead me at every step.
 
-I used the first few bytes as a check on what I had just unpacked. Here is a small example that creates its own data in memory.
+I checked the first few bytes after each step. This example builds two layers in memory.
 
 ```python
 import bz2

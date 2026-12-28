@@ -6,7 +6,7 @@ The recruitment site gave me little detail about the employee service. Anonymous
 
 ## What the report returned
 
-I opened the JAR as ZIP data and counted **3,959 entries**. Most of that list told me very little about the employee service itself. Restricting the listing to compiled classes in the application's own package left four names.
+I opened the JAR as a ZIP archive. Of **3,959 entries**, just four were compiled classes in the application's own package.
 
 ```python
 from zipfile import ZipFile
@@ -49,6 +49,6 @@ The sudo policy allowed `dev_ryan` to run `/opt/syswatch/syswatch.sh` as root wi
 
 My first attempt to overwrite `/bin/bash` directly with `cp` failed with `Text file busy` because my active shell was running from that binary. Switching the session to `sh` (`exec sh`) and writing a small SUID-copy payload into `/bin/bash` via `dd if=/tmp/evil.sh of=/bin/bash` bypassed the error. Running `sudo /opt/syswatch/syswatch.sh --version` executed the payload as root, creating `/tmp/rootbash` with the setuid bit so `/tmp/rootbash -p` dropped into a root shell while the original shell stayed `dev_ryan`.
 
-That difference showed where I gained root access. The restricted Syswatch actions left a privileged execution path that depended on an executable my user could change.
+The sudo policy excluded two Syswatch actions, but even the allowed `--version` command depended on a Bash binary I could change.
 
 [Red Team](../README.md#red-team)

@@ -55,7 +55,7 @@ for day, count in sorted(Counter(t[:10] for t in times).items()):
 
 The trace contains **11 lines** announcing a sync for `2026-02-19 06:00:00`: six prefixed `2026-02-19`, two prefixed `2026-02-11`, two prefixed with the invalid date `2026-02-29`, and one prefixed `2026-03-09`. On February 19 itself, comparing full lines (process ID, thread, and message) showed all six were identical down to the scheduling timestamp `03:15:00.448`. The same repetition affected the heartbeat messages.
 
-I checked the February 19 repetition pattern against the timestamp extract, keeping file order until after filtering on the leading date. A date inside a message can refer to a future job.
+I filtered on the date at the start of each line. Searching the whole message for February 19 would also pick up earlier entries that scheduled the job.
 
 ```python
 from collections import Counter
@@ -83,8 +83,6 @@ The last distinct entry by time **on February 19** is the scheduling message. It
 
 The independent heartbeat file had four entries on February 19, the last at 03:00:01. That left the 06:00 restart outside its coverage.
 
-## Verdict
-
-IdentitySync returned to RUNNING at 06:01:03 **58 seconds after entering STOPPED**, including the three seconds from the start request to RUNNING. Across the trace, 11 lines (six dated February 19) reference that single `06:00:00` scheduled time. Counting them as separate failed jobs would turn duplicate scheduling messages into invented execution results.
+IdentitySync returned to RUNNING **58 seconds after entering STOPPED**, including three seconds after the start request. All 11 messages point to one scheduled time. The trace records the schedule but gives no execution result for that job.
 
 [Read the directory analysis for this machine](logging-ad.md) | [Blue Team](../README.md#blue-team)

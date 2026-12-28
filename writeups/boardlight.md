@@ -38,7 +38,7 @@ The result in my terminal made that distinction concrete. My shell was running a
 
 ## Why the configuration mattered
 
-I followed the application directory back to its configuration. This is the listing I kept.
+I found three configuration files under the application directory.
 
 ![The live configuration listed with an example and an older copy](images/boardlight-config-list.png)
 
@@ -48,9 +48,9 @@ I followed the application directory back to its configuration. This is the list
 | `conf.php.example` | I had a template to compare against the populated settings. |
 | `conf.php.old` | An earlier copy survived alongside the current one. |
 
-The database connection settings contained a credential. Finding it answered how the application authenticated to its database. A separate observation tied it to the operating system. I had identified a local account, `larissa`, and my SSH session as that user succeeded with the same secret. I recovered the user flag in that session.
+I found a credential in the database connection settings. SSH accepted the same secret for the local account `larissa`, and I recovered the user flag in that session.
 
-That was the point where the scope changed. A database credential had also been accepted by a different authentication service. Rotating only the database password would have left the second use untouched.
+Changing the database password alone would have left `larissa`'s SSH login exposed.
 
 ## From the local account to root
 
@@ -69,17 +69,6 @@ flowchart LR
     E -->|Privileged helper| F[root]
 ```
 
-The dotted line represents a shared secret. A process running as `www-data` and an SSH session for `larissa` have different login contexts. Credential reuse explains the link between them. It would be misleading to draw the SSH login as a child process of the web server.
-
-## What changed at each step
-
-| Where I was | What established it |
-| --- | --- |
-| Dolibarr session | A named login remained visible on the denied page. |
-| Web process | The shell ran as `www-data` in the website tree. |
-| Local account | SSH accepted the reused credential for `larissa`. |
-| Root | The privileged helper ran with elevated authority and the final shell had root access. |
-
-The most misleading screen in the whole box was the access denial. Reading the rest of that page kept me from discarding a working login. The three Linux identities told the rest of the story. The web process was `www-data`, the SSH user was `larissa`, and the final shell ran as root.
+The dotted line marks credential reuse. I opened a separate SSH session as `larissa` while the web process ran as `www-data`.
 
 [Red Team](../README.md#red-team)

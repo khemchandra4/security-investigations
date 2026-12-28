@@ -10,7 +10,7 @@ The certificate covered subdomains of `kobold.htb`, pointing to `mcp.kobold.htb`
 
 ![MCPJam Inspector reporting a connection timeout after 20 seconds](images/kobold-timeout.png)
 
-The Inspector loaded in my browser. Its attempt to connect to a server timed out after 20 seconds. That message described the connection the Inspector was trying to make.
+The Inspector loaded in my browser, but its connection to a server timed out after 20 seconds.
 
 I tested **CVE-2026-23744** (`GHSA-232v-j27c-5pp6`) against `/api/mcp/connect`, which accepted an unauthenticated request and gave a shell as `ben`. Separately, testing PrivateBin (`privatebin/nginx-fpm-alpine:2.0.2`, **GHSA-g2j9-g8r5-rg82**) returned HTTP 500 without proving config-file disclosure.
 
@@ -29,7 +29,5 @@ That process successfully listed local images. I saw MySQL and `privatebin/nginx
 ## Reading the host's root directory
 
 I used a container running as root to inspect the host filesystem. The directory listing showed the host's root home directory with mode `0700` and a 33-byte `root.txt` owned by root. I read the flag from inside the container.
-
-The original shell identified me as `ben`. The successful read showed how much authority I could exercise through Docker. My terminal record confirms access to the protected host file from the container.
 
 [Red Team](../README.md#red-team)

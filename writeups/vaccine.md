@@ -2,7 +2,7 @@
 
 **Red Team | HTB Starting Point | Linux**
 
-I found a file named `backup.zip` while working through the FTP portion of Vaccine. The files I kept included `index.php` and `style.css`. The stylesheet explained how the page looked. The PHP file showed me what actually happened when someone submitted the form.
+Anonymous FTP (`vsftpd 3.0.3`) exposed `backup.zip`. Cracking the archive password with `zip2john` and `john` yielded `index.php` and `style.css`. The stylesheet explained how the page looked; the PHP file showed what happened when the form was submitted.
 
 ## Reading the page in request order
 
@@ -27,9 +27,9 @@ Line 5 applies `md5` to the submitted password before comparing it. The comparis
 GET /dashboard.php?search=[value omitted] HTTP/1.1
 ```
 
-The request includes a Cookie header. The parameter tells me which input the dashboard accepted. Its presence alone does not establish whether any database query ran successfully.
+The request includes a `Cookie` header and a `search` parameter accepted by the dashboard. In my saved lab log, passing that request to `sqlmap` confirmed PostgreSQL SQL injection and produced an OS shell (`--os-shell`) running as `postgres`, where I read `user.txt`.
 
-I also checked what followed the redirect in `index.php`. The file has no explicit `exit` or `die` after the header call. Sending a Location header tells the browser where to go next. PHP can continue processing the rest of that request. This matters when reading a login handler because the destination visible in the browser can hide the rest of the server-side control flow.
+I also checked what followed the redirect in `index.php`. There is no explicit `exit` or `die` after `header("Location: ...")`, so PHP can keep executing the rest of the script after sending the redirect header.
 
 ## Why a source backup mattered
 
@@ -39,7 +39,7 @@ After login the application exposed a search form. That was a new trust boundary
 
 ## The editor was part of the permission
 
-I checked which administrative operations were delegated to that service account. The rule I recorded involved `vi` and a PostgreSQL 11 configuration file. I initially focused on the filename. The more important detail was the program allowed to edit it. A general-purpose editor has capabilities beyond changing one document, so permission to run it with elevated privileges can be much broader than permission to change a single setting.
+Checking `sudo -l` as `postgres` showed passwordless permission to run `/bin/vi /etc/postgresql/11/main/pg_hba.conf` as root. Passing `-c ':!/bin/sh' /dev/null` was rejected because `sudo` matched the exact argument string. Launching the permitted command directly and issuing `:set shell=/bin/sh` followed by `:shell` inside `vi` spawned a root shell to retrieve the root flag.
 
 ## Which account actually had root privileges?
 

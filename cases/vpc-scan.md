@@ -6,7 +6,7 @@ In my AWS VPC lab, a controlled scan produced **204 rejected flow records across
 
 ![Athena results with 100 distinct ports and 204 rows for the leading pair](images/ports.png)
 
-The second column in the original results is labelled `total_attempts`. It counts flow records, so the number of separate connections is unknown.
+The second visible column in the cropped screenshot is labeled `total_attempts`. It counts flow records, not distinct connections. In the saved [SQL query](../detections/rejected_ports.sql), the equivalent columns are the third and fourth columns: `distinct_ports` and `rejected_records`.
 
 ## How the detection works
 
@@ -37,7 +37,7 @@ GROUP BY srcaddr, dstaddr
 HAVING COUNT(DISTINCT dstport) > 15
 ```
 
-The forty rejects produced one distinct port. The second source was a more interesting near miss. Grouping only by source would combine its fifteen ports on one destination with port 16 on a second destination. That would turn two below-threshold groups into a match. The address pair in `GROUP BY` is what keeps this rule focused on one target at a time.
+The forty rejects produced one distinct port. The second source is the closer edge case. Grouping only by source would combine its fifteen ports on one destination with port 16 on a second destination, turning two below-threshold groups into a match. Keeping both addresses in `GROUP BY` scopes the rule to one target at a time.
 
 Only the first pair survived. Its 17 records ran from epoch 1786579200 to 1786579217, a span of 17 seconds in the fixture. The replay checks the SQL against these invented records. The 204-row observation at the top comes from Athena.
 

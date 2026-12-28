@@ -2,9 +2,9 @@
 
 **Red Team | HTB Machine**
 
-My first scan showed SSH and nginx on ports 80 and 443. The transcript accounted for 1,000 TCP ports, including 997 closed ports. A second scan with wider coverage turned up Arcane on port 3552 and PrivateBin on port 8080.
+My first scan showed SSH and nginx on ports 80 and 443 across 1,000 TCP ports (997 closed). A full-port scan then surfaced Arcane on port 3552 and PrivateBin on port 8080.
 
-The certificate covered subdomains of `kobold.htb`. I found two sites under that name, one for MCPJam Inspector and one for PrivateBin.
+The certificate covered subdomains of `kobold.htb`, pointing to `mcp.kobold.htb` (MCPJam Inspector, HTTP 200 in `ffuf_subdomains.json`) and `bin.kobold.htb` (PrivateBin).
 
 ## A timeout in the Inspector
 
@@ -12,7 +12,7 @@ The certificate covered subdomains of `kobold.htb`. I found two sites under that
 
 The Inspector loaded in my browser. Its attempt to connect to a server timed out after 20 seconds. That message described the connection the Inspector was trying to make.
 
-I tested the Inspector's connection handler separately. It accepted an unauthenticated request and I obtained a shell as `ben`. My PrivateBin test returned HTTP 500. I recorded the error without any evidence that the application had returned the contents of its configuration file.
+I tested **CVE-2026-23744** (`GHSA-232v-j27c-5pp6`) against `/api/mcp/connect`, which accepted an unauthenticated request and gave a shell as `ben`. Separately, testing PrivateBin (`privatebin/nginx-fpm-alpine:2.0.2`, **GHSA-g2j9-g8r5-rg82**) returned HTTP 500 without proving config-file disclosure.
 
 ## The group list and the daemon
 
@@ -22,7 +22,7 @@ I checked the shell's identity before looking at Docker.
 uid=1001(ben) gid=1001(ben) groups=1001(ben),37(operator)
 ```
 
-The shell listed `operator` as its only supplementary group. Docker was absent. An interactive attempt to change groups hung, so I checked what happened in a separate process running with the Docker group.
+The shell listed `operator` as its only supplementary group; `docker` was absent. Because `newgrp docker` hangs in a non-interactive shell, running `sg docker -c` executed Docker commands under the `docker` group in a separate process.
 
 That process successfully listed local images. I saw MySQL and `privatebin/nginx-fpm-alpine` tagged `2.0.2`. The daemon had accepted the request despite the group list I had seen in the original shell.
 

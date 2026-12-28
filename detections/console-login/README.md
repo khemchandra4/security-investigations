@@ -8,38 +8,10 @@ This simulation uses seven synthetic CloudTrail-shaped records. Both alerts meet
 
 From the repository root, run `python detections/console-login/replay.py`. The script groups failures into fixed five-minute UTC windows and follows each affected identity across the boundary. The disputed success occurs nine seconds into the next period.
 
-## Example Splunk searches
-
-The results below come from the Python replay. The SPL has not been run in Splunk.
-
-Upload [console-login.jsonl](console-login.jsonl) as newline-delimited JSON into a lab index. In the input preview, verify seven events with one JSON object per event. Use the All time picker. Replace `YOUR_LAB_INDEX` with your index name and adjust the source filename filter if you renamed the file. The first search groups events by their recorded UTC epoch time even if ingestion used a different timestamp.
-
-```spl
-index=YOUR_LAB_INDEX source="*console-login.jsonl"
-| spath path=eventName output=operation
-| spath path=responseElements.ConsoleLogin output=result
-| spath path=userIdentity.userName output=account
-| spath path=eventTime output=utc
-| search operation=ConsoleLogin result=Failure
-| eval window_epoch=floor(strptime(substr(utc,1,19)."+0000","%Y-%m-%dT%H:%M:%S%z")/300)*300
-| stats count as failures dc(account) as identities values(account) as accounts by window_epoch
-| where failures>=3
-| sort 0 window_epoch
-```
-
-Then pivot on the account across the period boundary to check for success after the alert.
-
-```spl
-index=YOUR_LAB_INDEX source="*console-login.jsonl"
-| spath path=userIdentity.userName output=account
-| spath path=eventTime output=utc
-| spath path=eventName output=operation
-| spath path=responseElements.ConsoleLogin output=result
-| spath path=sourceIPAddress output=source_ip
-| spath path=eventID output=id
-| search account=sam operation=ConsoleLogin
-| sort 0 utc
-| table utc account result source_ip id
+```text
+09:00 UTC | 3 failures | leo, mina, nora
+09:10 UTC | 3 failures | sam
+  09:15:09 UTC | sam success | same source: True
 ```
 
 ## Simulated tickets

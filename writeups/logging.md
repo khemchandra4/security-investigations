@@ -2,7 +2,7 @@
 
 **Blue Team | HTB Machine | Windows service logs**
 
-I initially recorded IIS and Windows directory services on the host. The collected directory export lists 14 users and 57 groups, but it is a snapshot. For the question of when identity synchronization was available, the service-state log is the stronger artifact.
+I had IIS and Windows directory snapshots from this host (14 users and 57 groups), though those files are static exports. To establish when identity synchronization was actually down, I used `Service_State.log`.
 
 | 19 February 2026, as logged | IdentitySync event |
 | --- | --- |
@@ -13,7 +13,7 @@ I initially recorded IIS and Windows directory services on the host. The collect
 
 ## How long was the service down?
 
-I initially got a minute by subtracting the command times. Breaking the sequence into intervals gave me three different answers.
+Subtracting the stop and start command times gives a minute. Breaking the sequence into state transitions gives three different answers.
 
 - **60 seconds** between the two commands.
 - **55 seconds** from entering STOPPED until the start request.
@@ -53,11 +53,15 @@ for day, count in sorted(Counter(t[:10] for t in times).items()):
 
 ## Did a scheduled sync run during the restart?
 
-The trace contains six lines announcing a sync for 06:00:00 on February 19, exactly when the stop command arrived. I compared the complete lines including process ID, thread and message. All six were identical, down to the scheduling timestamp of 03:15:00.448. The same repetition affected the heartbeat messages.
+The trace contains **11 lines** announcing a sync for `2026-02-19 06:00:00`: six prefixed `2026-02-19`, two prefixed `2026-02-11`, two prefixed with the invalid date `2026-02-29`, and one prefixed `2026-03-09`. On February 19 itself, comparing full lines (process ID, thread, and message) showed all six were identical down to the scheduling timestamp `03:15:00.448`. The same repetition affected the heartbeat messages.
 
-I checked the pattern against the timestamp extract, keeping file order until after filtering on the leading date. A date inside a message can refer to a future job.
+I checked the February 19 repetition pattern against the timestamp extract, keeping file order until after filtering on the leading date. A date inside a message can refer to a future job.
 
 ```python
+from collections import Counter
+from pathlib import Path
+
+times = Path("evidence/logging-dates.txt").read_text().splitlines()
 day = [t for t in times if t.startswith("2026-02-19 ")]
 print(len(day), len(set(day)))
 for stamp, count in sorted(Counter(day).items()):
@@ -75,12 +79,12 @@ for stamp, count in sorted(Counter(day).items()):
 
 The four repeated timestamps account for 25 of the 29 lines. Comparing the full source lines also gave eight distinct entries for that date. I kept the repetitions in the extract because the trace does not explain how they arose.
 
-The last distinct entry by time is the scheduling message. It precedes the stop request by **2 hours 44 minutes 59.552 seconds**. I could place the planned job at the boundary of the restart, but I found no job-start or completion record there. The five seconds between the command and STOPPED leave room for a job to have started.
+The last distinct entry by time **on February 19** is the scheduling message. It precedes the stop request by **2 hours 44 minutes 59.552 seconds**. I could place the planned job at the boundary of the restart, but I found no job-start or completion record there. The five seconds between the command and STOPPED leave room for a job to have started.
 
 The independent heartbeat file had four entries on February 19, the last at 03:00:01. That left the 06:00 restart outside its coverage.
 
 ## Verdict
 
-IdentitySync returned to RUNNING at 06:01:03 after **58 seconds in STOPPED**. The six scheduling lines describe one planned time. Counting them as six failed jobs would turn duplicate scheduling messages into invented execution results.
+IdentitySync returned to RUNNING at 06:01:03 after **58 seconds in STOPPED**. Across the trace, 11 lines (six dated February 19) reference that single `06:00:00` scheduled time. Counting them as separate failed jobs would turn duplicate scheduling messages into invented execution results.
 
 [Read the directory analysis for this machine](logging-ad.md) | [Blue Team](../README.md#blue-team)

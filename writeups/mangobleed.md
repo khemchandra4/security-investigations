@@ -13,7 +13,7 @@ The build information in `mongod.log` identified MongoDB 8.0.16. The investigati
 | 22943 | Connection accepted | One opening for the source under investigation |
 | 22944 | Connection ended | Match to the opening to measure lifetime |
 
-Imagine one client opens a connection and immediately closes it. The address appears twice. Counting every occurrence would turn that single connection into two. On a busy listener, other events can mention the same address as well. I used acceptance as the unit for volume and treated the close time as a separate measurement.
+A single client opening and immediately closing a connection logs both `22943` and `22944`, putting its address in the log twice. Counting every occurrence doubles the connection count. On a busy listener, other events mention the same address as well. I used `22943` (accepted) as the unit for volume and treated `22944` (ended) as a separate duration measurement.
 
 The investigation counted **75,260 connections in under two minutes**. Even spreading the count over a full 120 seconds gives 627.17 openings per second. That is a lower bound on the average during the burst. It tells me nothing about the peak or how many sockets were open simultaneously.
 

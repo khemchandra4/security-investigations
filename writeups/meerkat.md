@@ -2,7 +2,7 @@
 
 **Blue Team | HTB Sherlock | Guided review**
 
-Guided review based on DroidForensics' Meerkat walkthrough. Suricata alerts and a packet capture describe activity against Forela's Bonita business-management service. The supplied capture is pcapng despite its `.pcap` extension, which can explain why some tools reject it.
+I wrote this guided review from DroidForensics' Meerkat walkthrough. Suricata alerts and a packet capture describe activity against Forela's Bonita business-management service. The supplied capture is pcapng despite its `.pcap` extension, which can explain why some tools reject it.
 
 ## Alert context, then transaction evidence
 

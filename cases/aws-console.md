@@ -42,13 +42,13 @@ for clock in ("09:14:42", "09:15:09"):
 09:15:09 09:15:00 09:20:00
 ```
 
-The first period ends just before 09:15:00. The second begins at that exact instant. The [Python replay](../detections/console-login/replay.py) deliberately looks for the same username in the next period and compares the source IP. That narrow check reproduces this example. It would miss a success at 09:14:55, even though that would also follow the third failure. The second SPL search shows the account's full sequence across both periods, including any same-period successes.
+The first period ends just before 09:15:00. The second begins at that exact instant. The [Python replay](../detections/console-login/replay.py) deliberately looks for the same username in the next period and compares the source IP. That narrow check reproduces this example; checking the full account sequence across both windows catches same-period successes too (such as 09:14:55).
 
 ## What changed the decision
 
 In the first scenario, the three users recognised their attempts. In the second, Sam disputed the success. The event data establishes the order and matching source. The user's response supplies the reason to treat that success as suspicious.
 
-The [Splunk exercise](../detections/console-login/README.md) gives the corresponding searches. The output here comes from the Python replay.
+The [triage exercise](../detections/console-login/README.md) documents both simulated tickets alongside the Python replay output.
 
 ## Two decisions from the same alarm
 

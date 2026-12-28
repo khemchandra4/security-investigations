@@ -69,4 +69,17 @@ print(outer[:3].hex(), inner[:3].hex(), len(bz2.decompress(inner)))
 
 The first layer starts with the gzip signature and compression method. The next three bytes spell `BZh`, the bzip2 header. After the second decompression I had the original 15 bytes. This is why I checked the data again after every layer.
 
+## Levels 12–19
+
+My local Bandit notes continue through level 19, building directly on those file and stream checks:
+
+| Levels | Technique practiced |
+| --- | --- |
+| 12 (outer layer) | Reversing a hexdump with `xxd -r` before repeating the `file` → decompress/untar loop (`gzip`, `bzip2`, `tar`). |
+| 13–14 | Authenticating with an SSH private key (`ssh -i`) and submitting a token over TCP with `nc localhost 30000`. |
+| 15–16 | Sending input over TLS with `openssl s_client`, then scanning `localhost` ports `31000-32000` with `nmap -sC` to locate the TLS listener returning a private key. |
+| 17–19 | Comparing two files with `diff`, passing a command directly via SSH to bypass a forced shell exit (`ssh ... "cat ~/readme"`), and running the setuid helper `./bandit20-do`. |
+
+Passwords and keys from the game are intentionally omitted.
+
 [Linux foundations](../README.md#linux-foundations)

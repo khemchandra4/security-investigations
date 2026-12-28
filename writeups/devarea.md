@@ -31,21 +31,23 @@ The interface declared `String submitReport(final Report p0);`. `ServerStarter` 
 
 The WSDL called the operation `submitReport`. The request grouped the employee name, confidentiality flag, department and content under one argument. In the implementation, `isConfidential()` selected a greeting. Both branches included the employee name and returned the department and report text.
 
-I tested how the SOAP service handled XML attachments. I decoded one response that contained the host's account list. A second response contained the Hoverfly systemd unit. Both files came from the host, confirming local file disclosure through the SOAP service.
+A standard `<!DOCTYPE>` XXE test failed because the XML parser blocked DTD declarations. Inspecting the JAR metadata showed Apache CXF (`cxf-core`, `cxf-rt-databinding-aegis`), so I tested **MTOM/XOP** attachments instead (`multipart/related`, `application/xop+xml`) using `<xop:Include href="file:///..."/>`.
+
+That returned `/etc/passwd` (showing `dev_ryan` and `syswatch`) and `/etc/systemd/system/hoverfly.service`, confirming local file disclosure through the SOAP service without needing `DOCTYPE`.
 
 ## Which account ran Hoverfly?
 
 ![Hoverfly mode selector with Spy selected](images/devarea-proxy-mode.png)
 
-The proxy screen showed Spy mode. The unit file answered a different question. It named `dev_ryan` as both the service user and group and listed `/opt/HoverFly` as the working directory. It also exposed the proxy's administrative credentials.
+The dashboard UI screenshot shows Spy mode (my earlier `/api/v2/hoverfly` API query reported `"mode":"capture"`). The systemd unit file answered the privilege question: it named `dev_ryan` as both `User` and `Group`, set `WorkingDirectory=/opt/HoverFly`, and passed Hoverfly's administrative credentials in `ExecStart` (omitted here).
 
-I used that access to test Hoverfly's middleware. The resulting shell showed `dev_ryan@devarea`, matching the service account. I found a Syswatch archive in the user's home directory and checked the account's sudo policy.
+Targeting **Hoverfly v1.11.3** on port 8888, I authenticated via the API and updated middleware (`PUT /api/v2/hoverfly/middleware`), giving a shell as `dev_ryan@devarea`. In `/home/dev_ryan`, I found `syswatch-v1.zip` alongside `user.txt`, and checked `sudo -l`.
 
 ## Where the privilege changed
 
-The policy allowed `dev_ryan` to run Syswatch as root without a password. It explicitly excluded the web stop and restart actions. I reviewed the script and found that my account could also overwrite the Bash executable used by the privileged process.
+The sudo policy allowed `dev_ryan` to run `/opt/syswatch/syswatch.sh` as root without a password, explicitly excluding `web-stop` and `web-restart`. Inspecting the script showed it depended on a writable `/bin/bash` binary.
 
-My first attempt to change Bash failed with `Text file busy`. The later transcript recorded a successful write and a privileged Syswatch run. I checked the identity twice. The original shell still reported `dev_ryan`. The separate shell created during the test reported `root`.
+My first attempt to overwrite `/bin/bash` directly with `cp` failed with `Text file busy` because my active shell was running from that binary. Switching the session to `sh` (`exec sh`) and writing a small SUID-copy payload into `/bin/bash` via `dd if=/tmp/evil.sh of=/bin/bash` bypassed the error. Running `sudo /opt/syswatch/syswatch.sh --version` executed the payload as root, creating `/tmp/rootbash` with the setuid bit so `/tmp/rootbash -p` dropped into a root shell while the original shell stayed `dev_ryan`.
 
 That difference showed where I gained root access. The restricted Syswatch actions left a privileged execution path that depended on an executable my user could change.
 

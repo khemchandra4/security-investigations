@@ -56,6 +56,17 @@ print(len(direct), len(users), sorted(set(users)))
 
 The eight direct entries expand to six user paths and **three distinct users**. Counting only direct users misses two accounts; counting every path counts `U13` four times.
 
-Because `G14` is a default RODC group, this graph checks nested-resolution logic rather than proving a privilege-escalation path. Separating built-in AD groups from custom privilege groups prevents false-positive findings during directory triage. I used the [IdentitySync state changes](logging.md) separately to time the service interruption.
+Because `G14` is a default RODC group, this graph checks nested-resolution logic rather than proving a privilege-escalation path. Separating built-in AD groups from custom privilege groups prevents false-positive findings during directory triage.
+
+## Domain findings from SMB and LDAP enumeration
+
+Beyond the group-membership snapshot, the preserved directory, SMB logs, and notes surfaced several concrete Active Directory issues:
+
+- **SMB share access (`wallace.everette`):** Authenticated enumeration against `DC01` showed `READ` access to `Logs`, `NETLOGON`, `SYSVOL`, and `IPC$`, while `WSUSTemp` returned `NO ACCESS`. SMB signing was required and SMBv1 was disabled.
+- **Credential exposed in a trace file:** Reading `IdentitySync_Trace_20260219.log` from the `Logs` share disclosed a hardcoded `svc_recovery` bind credential (redacted here).
+- **Restriction mismatch on `svc_recovery`:** Although the directory snapshot marked `svc_recovery` enabled, both SMB and LDAP authentication failed with `STATUS_ACCOUNT_RESTRICTION` / LDAP `AcceptSecurityContext error, data 52f` — consistent with account/logon restrictions overriding the raw enabled flag.
+- **Privileged groups and hosts:** RID enumeration and the directory JSON identified `Emergency Recovery`, `WSUS Administrators`, `WSUS Reporters`, `toby.brynleigh` inside `Administrators` (alongside nested `Domain Admins` / `Enterprise Admins`), and notes naming `HR01.logging.htb` as an internal SQL host.
+
+I used the [IdentitySync state changes](logging.md) separately to time the service interruption.
 
 [Red Team](../README.md#red-team)

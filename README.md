@@ -4,7 +4,7 @@
 
 Packet captures, log investigations, Active Directory membership checks, and AWS detection exercises using sanitized evidence extracts and zero-dependency Python/SQL replays (`detections/replay.py`, `detections/console-login/replay.py`).
 
-On Cap, an FTP download failed. The password had already crossed the wire. The [machine walkthrough](writeups/cap.md) follows that password into an SSH session and ends at root. The [packet analysis](cases/cap.md) reconstructs the conversation frame by frame and shows exactly what the client retrieved.
+On Cap, an FTP download failed. The password had already crossed the wire. The [machine walkthrough](writeups/cap.md) follows that password into an SSH session and ends at root. The [packet analysis](cases/cap.md) reconstructs the conversation frame by frame and shows which commands succeeded and which failed.
 
 ## Red Team
 
@@ -13,16 +13,16 @@ On Cap, an FTP download failed. The password had already crossed the wire. The [
 | Machine | How access changed |
 | --- | --- |
 | [BoardLight](writeups/boardlight.md) | A Dolibarr page said access denied while I was signed in. The session led to a web shell, a local user and root. |
-| [Cap](writeups/cap.md) | A network snapshot exposed a reused password. Python's file capabilities explained the change to UID 0. |
+| [Cap](writeups/cap.md) | IDOR on `/data/0` exposed a reused FTP password; `python3.8` had `cap_setuid+eip` for UID 0. |
 | [CozyHosting](writeups/cozyhost.md) | Directory enumeration exposed Spring Boot Actuator endpoints; a 95-byte `/actuator/sessions` response returned `kanderson` session identifiers (post-session steps not preserved locally). |
-| [DevArea](writeups/devarea.md) | I matched a SOAP report to four Java classes, identified Hoverfly's service account and verified root in a separate shell. |
-| [Facts](writeups/facts.md) | The CMS pointed to MinIO. An internal bucket exposed a user's key and Facter ran with root privileges. |
+| [DevArea](writeups/devarea.md) | SOAP MTOM/XOP file disclosure exposed Hoverfly v1.11.3 credentials, and a writable `/bin/bash` bypassed Syswatch sudo exclusions. |
+| [Facts](writeups/facts.md) | Mass assignment gained CMS admin, CVE-2024-46987 read `/etc/passwd`, MinIO exposed a passphrase-protected SSH key (cracked offline), and `sudo facter` gave root. |
 | [Sea](writeups/sea.md) (Recon only) | Saved evidence covers Nmap reconnaissance (OpenSSH 8.2p1, Apache 2.4.41, `PHPSESSID` missing `HttpOnly`); post-scan steps are not preserved locally. |
 | [Connected](writeups/connected.md) | After an `ampusers` login timeout, a separate FreePBX PoC produced a shell under Asterisk (UID 999). |
-| [DevHub](writeups/devhub.md) | Two Linux accounts saw different sides of a root-owned MCP operations service whose dispatcher exposed hidden handlers. |
-| [Kobold](writeups/kobold.md) | A separate process reached Docker and read a protected host file while the original shell remained unprivileged. |
-| [Logging](writeups/logging-ad.md) | Nested AD group deduplication on the built-in Denied RODC Password Replication Group reduced eight direct entries to three distinct users. |
-| [Vaccine](writeups/vaccine.md) (Starting Point) | Anonymous FTP exposed `backup.zip` and `index.php`; PostgreSQL SQL injection gave a `postgres` shell, and `sudo /bin/vi` enabled root escalation. |
+| [DevHub](writeups/devhub.md) | `POST /api/mcp/connect` gave `mcp-dev`; a Jupyter token in `ps` led to `analyst` and source analysis of the hidden `ops._admin_dump` root handler (root SSH/`root.txt` not preserved). |
+| [Kobold](writeups/kobold.md) | CVE-2026-23744 gave `ben`; `sg docker -c` reached Docker and read a protected host file while the original shell stayed unprivileged. |
+| [Logging](writeups/logging-ad.md) | Deduplicated the built-in Denied RODC group (`8` entries → `3` users) and documented SMB `Logs` exposure, `svc_recovery` `52f` restrictions, and privileged AD groups. |
+| [Vaccine](writeups/vaccine.md) (Starting Point) | Anonymous FTP exposed password-protected `backup.zip` (yielding `index.php`); PostgreSQL SQL injection gave a `postgres` shell, and `sudo /bin/vi` enabled root escalation. |
 
 ## Blue Team
 
@@ -52,4 +52,4 @@ On Cap, an FTP download failed. The password had already crossed the wire. The [
 
 ## Linux foundations
 
-[OverTheWire Bandit](writeups/bandit.md) covers file signatures, nested compression and the duplicate lines that slipped past `uniq`.
+[OverTheWire Bandit](writeups/bandit.md) covers levels 0–19: file signatures, nested `xxd`/compression layers, SSH keys, TLS listeners, and setuid helpers.

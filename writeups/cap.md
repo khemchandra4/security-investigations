@@ -2,7 +2,7 @@
 
 **Red Team | HTB Machine | Linux**
 
-My own captures looked empty. The dashboard still had a snapshot with 72 packets, and I could open it from a different session. That was the first failure on Cap. The application kept separate records for different captures but let me read a record that belonged to someone else.
+My own captures looked empty. The Security Snapshot feature redirected to `/data/2`, and changing that sequential integer to `/data/0` opened a snapshot with 72 packets from another user's session. The application lacked authorization checks verifying capture ownership — an Insecure Direct Object Reference (IDOR).
 
 ![The populated dashboard entry has 72 packets](images/cap-snapshot-counts.png)
 
@@ -20,19 +20,21 @@ The pair at 40 and 42 gave me something more useful than a string that looked li
 
 ## A second login as a Linux user
 
-My SSH session succeeded with the same account details. That established reuse independently of the capture. FTP and SSH had different jobs here. One disclosed a secret on the wire and the other gave me an interactive session on the machine. I recovered the user flag under that account.
+Testing the reused FTP credentials against SSH succeeded as `nathan`. That established credential reuse independently of the capture: FTP disclosed the secret on the wire, and SSH turned it into an interactive session where I recovered `user.txt`.
 
 ## Why a regular account could change identity
 
-I found two file capabilities assigned to the Python 3.8 interpreter. At first the networking capability looked like a good fit for a machine built around packet capture. Its actual scope was much narrower.
+Running `getcap -r / 2>/dev/null` showed two effective, inheritable, and permitted (`+eip`) capabilities on Python 3.8:
+
+```text
+/usr/bin/python3.8 = cap_setuid,cap_net_bind_service+eip
+```
 
 | Capability | Authority given to the process |
 | --- | --- |
 | `CAP_NET_BIND_SERVICE` | Bind a socket to a privileged port |
 | `CAP_SETUID` | Change process user IDs |
 
-Binding a socket and reading packets are different operations. More importantly, neither explains a change of user. The second capability did. Linux had assigned that authority to a general-purpose interpreter, so the privilege applied to the process interpreting my code.
-
-My session reached UID 0 and I recovered the root flag. No second administrator password was involved. The dashboard exposed the capture, reuse got me a user session, and the interpreter supplied the authority for the final identity change.
+`CAP_SETUID` gave a general-purpose interpreter authority to change UID arbitrarily. Running `os.setuid(0)` followed by `os.system("/bin/bash")` spawned a root shell, and I recovered `root.txt`.
 
 [Red Team](../README.md#red-team)

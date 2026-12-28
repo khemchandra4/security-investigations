@@ -4,7 +4,7 @@
 
 My first scan showed SSH and nginx on ports 80 and 443. The preserved Nmap transcript covers 1,000 TCP ports, including 997 closed ports. My summary notes also record a full-port scan finding Arcane on port 3552 and PrivateBin on port 8080 (that raw `-p-` output was not preserved locally).
 
-The certificate covered subdomains of `kobold.htb`. I found two sites under that name, one for MCPJam Inspector and one for PrivateBin.
+The certificate covered subdomains of `kobold.htb`. My notes list `mcp.kobold.htb` (confirmed HTTP 200 in `ffuf_subdomains.json`) and `bin.kobold.htb` (PrivateBin, recorded in summary notes rather than the saved `ffuf` JSON).
 
 ## A timeout in the Inspector
 
@@ -12,7 +12,7 @@ The certificate covered subdomains of `kobold.htb`. I found two sites under that
 
 The Inspector loaded in my browser. Its attempt to connect to a server timed out after 20 seconds. That message described the connection the Inspector was trying to make.
 
-I tested the Inspector's connection handler separately. It accepted an unauthenticated request and I obtained a shell as `ben`. My PrivateBin test returned HTTP 500. I recorded the error without any evidence that the application had returned the contents of its configuration file.
+I tested **CVE-2026-23744** (`GHSA-232v-j27c-5pp6`) against `/api/mcp/connect`, which accepted an unauthenticated request and gave a shell as `ben`. Separately, testing PrivateBin (`privatebin/nginx-fpm-alpine:2.0.2`, **GHSA-g2j9-g8r5-rg82**) returned HTTP 500 without proving config-file disclosure.
 
 ## The group list and the daemon
 

@@ -1,6 +1,16 @@
 # Kobold | A timeout and two missing services
 
-My initial inventory showed nginx and a wildcard certificate. The certificate could cover several hostnames. It couldn't tell me how many applications were running. A second pass added a Docker management interface and PrivateBin to the inventory.
+My initial inventory showed nginx and a wildcard certificate. The certificate could cover several hostnames. It couldn't tell me how many applications were running. I went back to the scan transcript to see how much of the host the initial inventory covered.
+
+```text
+Not shown: 997 closed tcp ports (reset)
+PORT    STATE SERVICE  VERSION
+22/tcp  open  ssh      OpenSSH 9.6p1 Ubuntu 3ubuntu13.15 (Ubuntu Linux; protocol 2.0)
+80/tcp  open  http     nginx 1.24.0 (Ubuntu)
+443/tcp open  ssl/http nginx 1.24.0 (Ubuntu)
+```
+
+The three open ports and 997 closed ports accounted for 1,000 checks. My later notes added Arcane, a Docker management interface on port 3552, and PrivateBin on port 8080. I had a record of the first scan and a summary of the second. The difference in coverage gave me a reason to revisit the inventory before treating either service as a recent addition.
 
 ## Reading the failed connection
 
@@ -12,16 +22,23 @@ The error gave me a duration and a failed outcome. It didn't distinguish a netwo
 
 ## Why the shell's group list mattered
 
-The timeout was one failed attempt. In the later shell, I was working as the operator account. My group review showed Docker membership, but the interactive shell hung when I tried to change group context. That left two distinct pieces of evidence to interpret. The two lists come from different places.
+The later shell gave me a user ID and a list of groups for the process.
 
-| Observation | What it represents |
-| --- | --- |
-| Group database entry | Membership configured for the account |
-| Supplementary groups of the shell | Group IDs the kernel associates with that process |
-| Docker service access | Whether the current process can actually interact with the daemon |
+```text
+uid=1001(ben) gid=1001(ben) groups=1001(ben),37(operator)
+```
 
-A running process can retain a group list established earlier in its lifetime. Editing the account database does not rewrite the credentials of every existing process. A hung interactive session gave me no output confirming what changed. I could establish the configured membership without assuming that the shell had refreshed its credentials.
+The account was `ben` and `operator` was a supplementary group. Docker was absent from this process's group list. An interactive attempt to change group context hung, leaving me without a fresh identity record.
 
-The Docker boundary mattered because the daemon manages host resources. I had initially grouped it with the other web interfaces. By the end I was treating access to that daemon as a host privilege question.
+The later notes included a Docker image listing from a separate process. Two entries stood out.
+
+```text
+privatebin/nginx-fpm-alpine   2.0.2
+mysql                         latest
+```
+
+The output showed that the later process could query the daemon. The PrivateBin image also matched an application in the second inventory. An image can remain on disk after a container stops, so I would need a running container record to connect that tag to the live site.
+
+For a host access review, I would compare the group policy with the effective credentials of the process that contacted Docker. The daemon can manage host resources. The original shell's group list alone would have missed the access shown by the later listing.
 
 [All investigations](../README.md)

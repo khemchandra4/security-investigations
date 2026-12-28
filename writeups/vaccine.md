@@ -17,6 +17,18 @@ The form was near the bottom of the file, but its submission was handled near th
 
 On an initial visit the browser needs the form. On submission the PHP code can make its decision before rendering the form again. The session assignment on line 6 is the important state change. The redirect on line 7 is what makes the change visible to the user.
 
+## Connecting the redirect to the next request
+
+Line 5 applies `md5` to the submitted password before comparing it. The comparison happens in PHP. The later request for the dashboard is a separate HTTP exchange. I matched the destination on line 7 against the request line in my saved browser traffic.
+
+```http
+GET /dashboard.php?search=[value omitted] HTTP/1.1
+```
+
+The request includes a Cookie header. The parameter tells me which input the dashboard accepted. Its presence alone does not establish whether any database query ran successfully.
+
+I also checked what followed the redirect in `index.php`. The file has no explicit `exit` or `die` after the header call. Sending a Location header tells the browser where to go next. PHP can continue processing the rest of that request. This matters when reading a login handler because the destination visible in the browser can hide the rest of the server-side control flow.
+
 ## Why a source backup mattered
 
 A normal browser receives the rendered response. The backup preserved the comparison logic itself. That put authentication details outside the boundary where PHP would ordinarily execute them.

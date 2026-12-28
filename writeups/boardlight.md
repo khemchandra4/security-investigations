@@ -6,7 +6,7 @@ My first look at BoardLight turned up a company website with an About page and a
 
 ## Two sites on one address
 
-My initial inventory showed SSH and HTTP. I opened the web page in Firefox and used dirsearch to compare what the server returned for different paths. I kept finding pieces of the same site. The company pages and static assets explained the navigation, but I still hadn't seen anything that looked like a business application.
+My initial inventory showed SSH on TCP 22 and Apache on TCP 80. I opened the web page in Firefox and used dirsearch to compare what the server returned for different paths. I kept finding pieces of the same site. The company pages and static assets explained the navigation, but I still hadn't seen anything that looked like a business application.
 
 I went back to the HTTP responses. One detail in my ffuf output made the CRM stand out.
 
@@ -16,7 +16,7 @@ I went back to the HTTP responses. One detail in my ffuf output made the CRM sta
 | CRM | 200 | 6,360 B | 397 | 150 |
 | Two malformed host values | 400 | 301 B each | 26 each | 11 each |
 
-All three results differed from the baseline. Two were the same short error page. The third was **9,589 bytes smaller** than the original page and had a substantial body of its own.
+All three results differed from the baseline. Two returned HTTP 400 with identical size, word and line counts. I grouped those as likely variants of the same error response. The third was **9,589 bytes smaller** than the original page and had a substantial body of its own.
 
 That was my first useful distinction between a path and a virtual host. The browser can talk to the same address and port while the HTTP host name determines which application answers. Opening the CRM in Firefox confirmed it.
 
@@ -59,6 +59,20 @@ With a regular user session established, I wanted to know which programs could r
 A setuid executable can run with the effective UID of its owner. For a root-owned helper that means a standard user can request a privileged operation. The security question is how narrowly the helper constrains that operation.
 
 The relevant flaw was **CVE-2022-37706** in `enlightenment_sys`. The helper handled a filesystem path unsafely when passing work to a shell. That put shell interpretation inside a privileged operation. I reached a root shell and recovered the root flag.
+
+## Reconstructing the identities
+
+I drew out the transitions because the same word, *user*, meant something different in every window I had open.
+
+```mermaid
+flowchart LR
+    A[CRM session] -->|Website execution| B[Web process]
+    B -->|Linux identity| C[www-data]
+    D[SSH session] -->|Linux identity| E[larissa]
+    E -->|Privileged helper| F[root]
+```
+
+The gap between the two sessions is intentional. A process running as `www-data` and an SSH session for `larissa` have different login contexts. Credential reuse explains the link between them. It would be misleading to draw the SSH login as a child process of the web server.
 
 ## What changed at each step
 

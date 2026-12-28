@@ -22,8 +22,31 @@ From the repository root I ran `python detections/console-login/replay.py`.
 
 I used fixed five-minute UTC intervals in the simulation. The last failure for Sam was at 09:14:42. The success followed **27 seconds later**, nine seconds into the next interval. Filtering to the failed events alone would exclude it. Keeping the first time range and removing the failure filter would still miss it.
 
+## Reconstructing the time boundary
+
+I used the event timestamps in the [seven records](../detections/console-login/console-login.jsonl) so the upload time would have no effect. This is the arithmetic behind the fixed periods in my replay.
+
+```python
+from datetime import datetime, timedelta
+
+for clock in ("09:14:42", "09:15:09"):
+    t = datetime.fromisoformat("2026-12-01T" + clock + "+00:00")
+    start = t.replace(minute=t.minute // 5 * 5, second=0)
+    print(t.time(), start.time(), (start + timedelta(minutes=5)).time())
+```
+
+```text
+09:14:42 09:10:00 09:15:00
+09:15:09 09:15:00 09:20:00
+```
+
+The first period ends just before 09:15:00. The second begins at that exact instant. The [Python replay](../detections/console-login/replay.py) deliberately looks for the same username in the next period and compares the source IP. That narrow check reproduces this example. It would miss a success at 09:14:55, even though that would also follow the third failure. The second SPL search shows the account's full sequence across both periods, including any same-period successes.
+
 ## What changed the decision
 
 In the first scenario, the three users recognised their attempts. In the second, Sam disputed the success. The event data establishes the order and matching source. The user's response supplies the reason to treat that success as suspicious.
 
 The [Splunk exercise](../detections/console-login/README.md) gives the corresponding searches. The output here comes from the Python replay.
+
+
+[All investigations](../README.md)

@@ -17,23 +17,23 @@ For a hands-on example, [run the flow-log query locally](cases/vpc-scan.md) or [
 
 | Case | Finding |
 | --- | --- |
-| [Cap](cases/cap.md) | An FTP success reply confirmed that a readable password worked at capture time. |
-| [Vantage](writeups/vantage.md) | 48 shared TCP signatures linked two OpenStack captures. |
-| [Logging](writeups/logging.md) | I measured a 58-second restart interval and found seven impossible dates in a second log. |
+| [Cap](cases/cap.md) | Two directory listings succeeded. The file request failed after a successful FTP login. |
+| [Vantage](writeups/vantage.md) | I matched Keystone tokens to two Swift downloads, then reassembled a split CSV response. |
+| [Logging](writeups/logging.md) | I measured a 58-second restart and found seven entries dated February 29 in a non-leap year. |
 | [Noted](writeups/noted.md) | I converted a signed low word and a high word into a Windows FILETIME. |
 
 ## Application and service reviews
 
 | Case | Finding |
 | --- | --- |
-| [Facts](writeups/facts.md) | A failed request identified MinIO behind an S3-compatible interface. |
+| [Facts](writeups/facts.md) | I matched the CMS endpoint to a MinIO bucket and checked what the storage client actually read. |
 | [Connected](writeups/connected.md) | I traced the boundaries between FreePBX, the support portal and Asterisk. |
 | [CozyHosting](writeups/cozyhost.md) | 61 of 68 HTTP 200 responses were empty. The 95-byte response explained the session state. |
-| [DevArea](writeups/devarea.md) | I narrowed 3,959 JAR entries to four application classes and compared them with a SOAP request. |
-| [DevHub](writeups/devhub.md) | The Inspector, Flask handlers and Jupyter kernel each showed a different part of execution. |
-| [Kobold](writeups/kobold.md) | A second inventory identified two missed services. |
+| [DevArea](writeups/devarea.md) | I traced a SOAP report through four Java classes in a 3,959-entry archive. |
+| [DevHub](writeups/devhub.md) | The Inspector showed no servers, while a hardcoded health response suggested the service was available. |
+| [Kobold](writeups/kobold.md) | I compared the shell group list with evidence of a later Docker daemon query. |
 | [Sea](writeups/sea.md) | I examined what a missing HttpOnly flag changed for a PHP session. |
-| [Vaccine](writeups/vaccine.md) | A backup exposed application details outside the web interface. |
+| [Vaccine](writeups/vaccine.md) | I matched the PHP redirect in a saved backup to the dashboard request in my browser traffic. |
 | [BoardLight](writeups/boardlight.md) | Two virtual hosts, a Dolibarr session, credential reuse and a privileged Linux helper. |
 
 ## Linux foundations

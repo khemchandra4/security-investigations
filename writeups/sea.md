@@ -10,9 +10,24 @@ http-cookie-flags:
         httponly flag not set
 ```
 
+## Checking the scope of the first result
+
+The saved service listing covered 1,000 TCP ports. It recorded 998 closed with resets and two open. SSH reported OpenSSH 8.2p1 with Ubuntu packaging. HTTP reported Apache 2.4.41. I kept the scope at those 1,000 entries because the arithmetic accounts for every result in that sample.
+
+The server header and the HTTP service line both named Apache. They can come from the same response, so counting them twice as independent evidence would overstate my confidence. The session cookie added a different observation about the application behind the server.
+
 ## Separating the web server from the application
 
-I could identify Apache from the header and a PHP session from the cookie name. Neither identified the CMS. Sea runs WonderCMS at the application layer. The lines above identify the surrounding Apache and PHP stack. They contain no CMS fingerprint. Keeping those layers separate matters because patching the web server alone leaves application code untouched.
+I could identify Apache from the header and a PHP session from the cookie name. Neither identified the CMS. The missing link was the Bike theme. Its README identifies the theme as a WonderCMS theme. The version string `3.2.0` belongs to that theme. Assigning the same number to WonderCMS would mix up two independently versioned components.
+
+| Evidence | Component identified | Version available |
+| --- | --- | --- |
+| HTTP server header | Apache | 2.4.41 |
+| Session cookie name | PHP session handling | Unknown |
+| Bike theme metadata | Theme | 3.2.0 |
+| Theme README | WonderCMS ecosystem | CMS version unknown |
+
+That distinction changed how I read the cookie finding. It applied to a session on this site. I couldn't use the Apache version or the theme release to tell which version of PHP created that session.
 
 ## What the missing flag changes
 

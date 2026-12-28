@@ -18,7 +18,26 @@ To check the detection locally, run this from the repository root with Python 3.
 python detections/replay.py
 ```
 
-The replay uses synthetic records in SQLite and runs the [linked query](../detections/rejected_ports.sql). One pair reaches 16 rejected ports and appears in the results. Another reaches exactly 15. Repeated rejects on a single port, accepted flows, and traffic from another day all stay below the threshold or outside the filter. The replay checks the rule independently of the historical AWS measurement.
+## Why the loudest source disappeared
+
+I built 75 rows in SQLite to check how the daily query behaves at its boundary. My first comparison was between the group with the most records and the one with the widest spread of ports.
+
+| Source | Rows added | What survives the filters |
+| --- | ---: | --- |
+| `192.0.2.1` | 17 | Sixteen ports on the same destination. Port 16 appears twice. |
+| `192.0.2.2` | 18 | Fifteen ports on the first destination and one on the second. One accepted flow and one next-day record fall outside the selection. |
+| `192.0.2.3` | 40 | All forty rejects use port 22. |
+
+I kept the grouping and threshold together when reading the SQL.
+
+```sql
+GROUP BY srcaddr, dstaddr
+HAVING COUNT(DISTINCT dstport) > 15
+```
+
+The forty rejects produced one distinct port. The second source was a more interesting near miss. Grouping only by source would combine its fifteen ports on one destination with port 16 on a second destination. That would turn two below-threshold groups into a match. The address pair in `GROUP BY` is what keeps this rule focused on one target at a time.
+
+Only the first pair survived. Its 17 records ran from epoch 1786579200 to 1786579217, a span of 17 seconds in the fixture. The replay checks the SQL against these invented records. The 204-row observation at the top comes from Athena.
 
 ## Why a full day can hide the pattern
 

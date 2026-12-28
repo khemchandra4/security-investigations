@@ -1,4 +1,4 @@
-# CozyHosting | Why 68 successful requests became seven useful responses
+# CozyHosting | Why 68 successful requests became seven nonempty responses
 
 The nginx homepage looked like a normal hosting site. The confusing part was my directory output. It reported success for dozens of requests in the same second, even though I couldn't see corresponding pages in the browser.
 
@@ -18,6 +18,36 @@ I went back to the output and grouped the HTTP 200 entries by the size printed b
 | 124 KB | 1 | Application components |
 
 **61 of 68** successes, just under 90%, had no body. The remaining responses also challenged my assumption that larger meant more interesting. The component list was by far the largest. The 95-byte response told me more about authentication.
+
+## Reproducing the count
+
+From the repository root I grouped the exported measurements by the exact size label. Keeping the scanner's KB labels avoids inventing byte precision for the larger responses.
+
+```python
+import csv
+from collections import Counter
+
+with open("evidence/cozy-responses.csv") as stream:
+    rows = list(csv.DictReader(stream))
+sizes = Counter(row["body_size"] for row in rows)
+print(len(rows), sizes["0B"], len(rows) - sizes["0B"])
+for row in rows:
+    if row["body_size"] != "0B":
+        print(row["time"], row["body_size"])
+```
+
+```text
+68 61 7
+08:51:04 634B
+08:51:04 5KB
+08:51:04 15B
+08:51:04 10KB
+08:51:05 124KB
+08:51:05 95B
+08:51:34 4KB
+```
+
+The first six nonempty responses were all management resources. The login page appeared 29 seconds after the sessions entry in this output. These are discovery timestamps. They don't measure how long a user took to sign in.
 
 ## Identifying the application behind nginx
 

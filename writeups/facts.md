@@ -4,7 +4,7 @@ I started with an nginx response and a Camaleon CMS interface. Inside the filesy
 
 ![Camaleon filesystem setting with Save files in aws s3 checked](images/facts-storage-settings.png)
 
-The setting named Amazon S3. A failed HTTP request returned a different product name.
+The setting named Amazon S3. My service inventory had nginx on port 80 and a Go HTTP server on port 54321. I looked at the response from the second listener to see which application was behind it.
 
 ## Reading the error response
 
@@ -16,13 +16,29 @@ Content-Type: application/xml
 Server: MinIO
 ```
 
-The status described what happened to the request. The content type told me to interpret the body as XML. The server header supplied a product name I hadn't seen anywhere in the CMS.
+The XML body gave me a reason for the rejection. I kept the error code and message and omitted the request and host identifiers.
+
+```xml
+<Code>InvalidRequest</Code>
+<Message>Invalid Request (invalid argument)</Message>
+```
+
+I could identify MinIO from the server header. The body described an invalid argument. I had no evidence of an object permission decision in this response.
 
 MinIO implements an S3-compatible object API. A CMS can use the same storage adapter while sending requests to a separately configured endpoint. That explains why the checkbox and the response could agree even though the names differed.
 
-## Three different kinds of access
+## What the storage account could see
 
-The CMS stored objects through a configured storage connection. The application account controlled which settings I could see, while the storage service made its own decision about which objects a request could read. Once I was working in a host session, there was a third identity to account for. The distinction became important when working out what I had actually established.
+The AWS CLI transcript used the same host and port as the MinIO response. The bucket listing returned two names, `internal` and `randomfacts`. I had already recorded `randomfacts` in the CMS settings. That match gave me a second reason to associate the storage service with the site.
+
+The listing for `internal` looked like a home directory. These are two lines from the output.
+
+```text
+2026-01-08 13:45:13       3900 .bashrc
+2026-01-08 13:47:17        807 .profile
+```
+
+The timestamps and sizes described objects visible to the storage client. The names alone could have come from a backup. The transcript also recorded a successful download of a private key from that bucket. That established read access to sensitive material. I would review how the key entered object storage and which principals could read it, starting with the bucket policy and object access logs.
 
 | Layer | What identifies the authority |
 | --- | --- |
@@ -30,8 +46,10 @@ The CMS stored objects through a configured storage connection. The application 
 | Object storage | The identity and policy used for a bucket or object request |
 | Host | The effective UID of the process reading a local file |
 
-I also encountered Facter on the host. Despite the similar name, it collects system information and has a separate execution context from the CMS. That made the process identity relevant again.
+## A separate decision on the host
 
-The strongest product evidence was the MinIO response. Confirming that the CMS used this particular instance for a given upload would also require a matching endpoint or object request. A checkbox alone could never answer both questions.
+In the host session I found a sudo rule for Facter, a system information utility. The file identification output read `facter: Ruby script, ASCII text executable`. I followed the script far enough to see it validate arguments and pass them to a launcher. For a privilege review, I would check what inputs the launcher accepts and who controls them. The rule described authority on the host, separate from the permissions behind the bucket listing.
+
+The matching bucket name and endpoint narrowed down the storage service. To trace a particular upload, I would still need an object key and a matching request in the storage logs.
 
 [All investigations](../README.md)

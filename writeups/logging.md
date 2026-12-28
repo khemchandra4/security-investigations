@@ -49,6 +49,32 @@ for day, count in sorted(Counter(t[:10] for t in times).items()):
 
 2026 has no February 29. Seven timestamped lines would fail a strict date parse. I kept those rows separate because silently moving them to March 1 would invent a date. The 73 timestamped lines also explain why the trace's 80 physical lines made a poor event count. Seven lines continued an earlier message.
 
+## Did a scheduled sync run during the restart?
+
+The trace contains six lines announcing a sync for 06:00:00 on February 19, exactly when the stop command arrived. I compared the complete lines including process ID, thread and message. All six were identical, down to the scheduling timestamp of 03:15:00.448. The same repetition affected the heartbeat messages.
+
+I checked the pattern against the timestamp extract, keeping file order until after filtering on the leading date. A date inside a message can refer to a future job.
+
+```python
+day = [t for t in times if t.startswith("2026-02-19 ")]
+print(len(day), len(set(day)))
+for stamp, count in sorted(Counter(day).items()):
+    if count > 1:
+        print(stamp[11:], count)
+```
+
+```text
+29 8
+03:05:00.005 7
+03:05:01.210 6
+03:10:00.005 6
+03:15:00.448 6
+```
+
+The four repeated timestamps account for 25 of the 29 lines. Comparing the full source lines also gave eight distinct entries for that date. I kept the repetitions in the extract because the trace does not explain how they arose.
+
+The last distinct entry by time is the scheduling message. It precedes the stop request by **2 hours 44 minutes 59.552 seconds**. I could place the planned job at the boundary of the restart, but I found no job-start or completion record there. The five seconds between the command and STOPPED leave room for a job to have started.
+
 The independent heartbeat file had four entries on February 19, the last at 03:00:01. That left the 06:00 restart outside its coverage. I used the service log for the interval and left the cause and client impact open.
 
 [All investigations](../README.md)

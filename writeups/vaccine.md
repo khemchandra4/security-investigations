@@ -1,9 +1,30 @@
-# Vaccine | What the backup preserved about the web application
+# Vaccine | Following a login from a backup into PHP
 
-My standalone notes identify an FTP service and a file named `backup.zip`. The retained application files include `index.php` and a stylesheet. I also saved a web request, and my notes record a PostgreSQL 11 configuration path.
+I found a file named `backup.zip` while working through the FTP portion of Vaccine. The files I kept included `index.php` and `style.css`. The stylesheet explained how the page looked. The PHP file showed me what actually happened when someone submitted the form.
 
-Together these explain the system I was looking at. A file-transfer service exposed a backup, the PHP application handled web requests, and the notes identify a database behind it. The backup mattered because it preserved implementation details outside the running web interface. The request is a separate record of a browser interaction.
+## Reading the page in request order
 
-For the handoff I would inventory backup locations and check who can retrieve them.
+The form was near the bottom of the file, but its submission was handled near the top. I traced the two requests separately.
+
+| Line in my copy | What happens |
+| ---: | --- |
+| 3 | `session_start()` opens or resumes a session. |
+| 4 | Two `isset` checks look for submitted POST fields. |
+| 5 | The application compares the submitted values. |
+| 6 | The successful branch writes to `$_SESSION`. |
+| 7 | A response header redirects the browser. |
+| 25 | The HTML form specifies POST. |
+
+On an initial visit the browser needs the form. On submission the PHP code can make its decision before rendering the form again. The session assignment on line 6 is the important state change. The redirect on line 7 is what makes the change visible to the user.
+
+## Why a source backup mattered
+
+A normal browser receives the rendered response. The backup preserved the comparison logic itself. That put authentication details outside the boundary where PHP would ordinarily execute them.
+
+After login the application exposed a search form. That was a new trust boundary. A SQL injection flaw in the search path allowed the input to alter the query. The database service processed the query, and the resulting host session ran as `postgres`. The change in identity made sense once I drew the flow as browser to PHP to PostgreSQL. I had started with a web login, yet the process doing the database work had a separate Linux identity.
+
+## The editor was part of the permission
+
+I checked which administrative operations were delegated to that service account. The rule I recorded involved `vi` and a PostgreSQL 11 configuration file. I initially focused on the filename. The more important detail was the program allowed to edit it. A general-purpose editor has capabilities beyond changing one document, so permission to run it with elevated privileges can be much broader than permission to change a single setting.
 
 [All investigations](../README.md)

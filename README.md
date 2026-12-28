@@ -1,6 +1,8 @@
 # Security investigations
 
-I use AWS labs and Hack The Box exercises to practice incident triage. Each case explains what the evidence supports and what I would check next. The final three reviews draw on published investigations.
+Start with **[BoardLight](writeups/boardlight.md)** for a Linux machine walkthrough. I followed a second web application from an unexpected HTTP response to a Dolibarr session and three different Linux identities.
+
+For packet analysis, **[Cap](cases/cap.md)** reconstructs an FTP login frame by frame. **[Vantage](writeups/vantage.md)** takes two captures of the same network and measures how closely their timestamps agree. The paired observations are included as a CSV.
 
 For a hands-on example, [run the flow-log query locally](cases/vpc-scan.md) or [compare two simulated sign-in alerts](detections/console-login/README.md). Both exercises run on synthetic data using Python 3. The sign-in exercise also includes example Splunk searches.
 
@@ -17,22 +19,22 @@ For a hands-on example, [run the flow-log query locally](cases/vpc-scan.md) or [
 | --- | --- |
 | [Cap](cases/cap.md) | An FTP success reply confirmed that a readable password worked at capture time. |
 | [Vantage](writeups/vantage.md) | 48 shared TCP signatures linked two OpenStack captures. |
-| [Logging](writeups/logging.md) | The service spent 58 seconds between stopped and running states. |
-| [Noted](writeups/noted.md) | Two Windows timestamp fields dated a Java source file. |
+| [Logging](writeups/logging.md) | I measured a 58-second restart interval and found seven impossible dates in a second log. |
+| [Noted](writeups/noted.md) | I converted a signed low word and a high word into a Windows FILETIME. |
 
 ## Application and service reviews
 
 | Case | Finding |
 | --- | --- |
 | [Facts](writeups/facts.md) | A failed request identified MinIO behind an S3-compatible interface. |
-| [Connected](writeups/connected.md) | The support portal and administrator prompt required separate log checks. |
-| [CozyHosting](writeups/cozyhost.md) | A 634-byte management response stood out among empty HTTP 200 responses. |
-| [DevArea](writeups/devarea.md) | A proxy setting left the path of a SOAP request unresolved. |
-| [DevHub](writeups/devhub.md) | The Inspector showed no connected servers. |
+| [Connected](writeups/connected.md) | I traced the boundaries between FreePBX, the support portal and Asterisk. |
+| [CozyHosting](writeups/cozyhost.md) | 61 of 68 HTTP 200 responses were empty. The 95-byte response explained the session state. |
+| [DevArea](writeups/devarea.md) | I narrowed 3,959 JAR entries to four application classes and compared them with a SOAP request. |
+| [DevHub](writeups/devhub.md) | The Inspector, Flask handlers and Jupyter kernel each showed a different part of execution. |
 | [Kobold](writeups/kobold.md) | A second inventory identified two missed services. |
-| [Sea](writeups/sea.md) | The Apache banner established only the web server version. |
+| [Sea](writeups/sea.md) | I examined what a missing HttpOnly flag changed for a PHP session. |
 | [Vaccine](writeups/vaccine.md) | A backup exposed application details outside the web interface. |
-| [BoardLight](writeups/boardlight.md) | A configuration backup needed a separate access review. |
+| [BoardLight](writeups/boardlight.md) | Two virtual hosts, a Dolibarr session, credential reuse and a privileged Linux helper. |
 
 ## Linux foundations
 

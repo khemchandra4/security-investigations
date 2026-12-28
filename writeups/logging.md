@@ -9,8 +9,46 @@ I initially recorded IIS and Windows directory services on the host. The collect
 | 06:01:00 | Start requested |
 | 06:01:03 | Entered RUNNING state |
 
-The entries in `Service_State.log` show that the service spent **58 seconds** between the recorded stopped and running states. Measuring from the two command timestamps would give 60 seconds and answer a different question. The log prints no timezone or requesting identity. To attribute the restart I would need the service-control audit events around this interval.
+## How long was the service down?
 
-The log alone cannot tell me whether clients lost work. I would correlate the service-control audit record and application events before assigning cause or impact.
+I initially got a minute by subtracting the command times. Breaking the sequence into intervals gave me three different answers.
+
+- **60 seconds** between the two commands.
+- **55 seconds** from entering STOPPED until the start request.
+- **58 seconds** between STOPPED and RUNNING, including three seconds spent starting.
+
+The stop request took five seconds to take effect. Measuring the whole operation from the first request to the final state gives 63 seconds. Only the 58-second interval uses observed states at both ends.
+
+## A date that could not exist
+
+I opened `IdentitySync_Trace_20260219.log` expecting to see the same restart. The last timestamp was in March. I pulled the [timestamp prefixes in file order](../evidence/logging-dates.txt) and counted them before joining anything to the service log.
+
+```python
+from collections import Counter
+from datetime import date
+from pathlib import Path
+
+times = Path("evidence/logging-dates.txt").read_text().splitlines()
+for day, count in sorted(Counter(t[:10] for t in times).items()):
+    try:
+        date.fromisoformat(day)
+    except ValueError:
+        print(day, count, "invalid")
+        continue
+    print(day, count)
+```
+
+```text
+2026-02-09 11
+2026-02-10 3
+2026-02-11 7
+2026-02-19 29
+2026-02-29 7 invalid
+2026-03-09 16
+```
+
+2026 has no February 29. Seven timestamped lines would fail a strict date parse. I kept those rows separate because silently moving them to March 1 would invent a date. The 73 timestamped lines also explain why the trace's 80 physical lines made a poor event count. Seven lines continued an earlier message.
+
+The independent heartbeat file had four entries on February 19, the last at 03:00:01. That left the 06:00 restart outside its coverage. I used the service log for the interval and left the cause and client impact open.
 
 [All investigations](../README.md)

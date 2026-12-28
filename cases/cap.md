@@ -10,6 +10,8 @@ In the Hack The Box Cap lab, a user could retrieve another user's network snapsh
 
 The dashboard reports 72 packets, including 69 TCP packets and zero UDP packets. That first number matches the record count in the saved file. The dashboard supplied a cross-check. The FTP fields below came from reading the capture itself.
 
+![Dashboard with 72 packets, 69 TCP and zero UDP](../writeups/images/cap-snapshot-counts.png)
+
 ## Packet evidence
 
 ![FTP conversation showing the sequence of commands and the success reply](images/cap-login.svg)
@@ -26,10 +28,28 @@ To repeat the check with the lab's original file, open `0.pcap` in Wireshark and
 tcp.port == 21 && (ftp.request.command == "USER" || ftp.request.command == "PASS" || ftp.response.code == 230)
 ```
 
-## Incident handoff
+## Reconstructing the login
 
-Anyone who obtained the snapshot could read a credential that worked at capture time. The capture records the FTP exchange. To identify who *retrieved the snapshot*, I would ask for web access logs showing the authenticated requester, snapshot ID, and download time.
+I expanded the display filter to `tcp.port == 21` to see the replies between those three frames. I used frame 36 as time zero so the delay between entering a username and sending a password would be easy to spot.
 
-I would rotate the credential, check where else it was used, restrict snapshot downloads to their owners, and replace cleartext FTP. A regression check for the web fix is to sign in as one lab user and verify that a request for the other user's snapshot returns no capture data.
+| Frame | Relative time | Control channel |
+| ---: | ---: | --- |
+| 34 | -1.499605 s | 220, service ready |
+| 36 | 0 | USER |
+| 38 | +0.000130 s | 331, password required |
+| 40 | +1.298498 s | PASS |
+| 42 | +1.305887 s | 230, login accepted |
+
+The server took **7.389 ms** to return 230 after PASS. The longer pause was on the client side, between the prompt and the password. That distinction matters when reading a packet list with interleaved acknowledgements. The reply at frame 38 meant the server needed another step. Frame 42 established that the login succeeded.
+
+## From the capture to the host
+
+The dashboard had exposed a capture belonging to another session. The FTP conversation then exposed a working password. My successful SSH login established a third problem, reuse across services. Nothing in the FTP packets alone could have told me SSH would accept it.
+
+## Why the Python interpreter mattered
+
+With SSH access established, I compared my account privileges with the capabilities assigned to individual executables. The permission that stood out on the host was `CAP_SETUID` on a Python interpreter. Linux can give an executable a specific privilege through file capabilities. This one lets a process change user IDs. On a general-purpose interpreter, the process can be running code supplied by its caller.
+
+That explained the final change to root in my lab. The earlier steps had each depended on an account accepting a credential. This one depended on authority attached to an executable. Fixing the dashboard would protect future downloads while leaving the interpreter's permissions unchanged.
 
 [All investigations](../README.md)

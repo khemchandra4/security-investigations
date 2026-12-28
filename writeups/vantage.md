@@ -20,4 +20,31 @@ I compared IPv4 TCP segments carrying at least 32 bytes of payload. For each, th
 
 The 48 shared signatures span **21 endpoint pairs**. Each signature appears once per capture, so the timestamp comparison has one counterpart for every match. The median absolute difference between corresponding records was **0.232 milliseconds**. That supports close timing agreement for this sample. The difference includes the time between observation points as well as any difference between the recording clocks.
 
+## Rebuilding the timing comparison
+
+The first shared segment I found was frame 1505 on the controller and 2373 on the web server. Both carried 244 bytes of TCP data. The controller timestamp was 1,751,362,717,466,359 microseconds since the epoch. The web timestamp was 1,751,362,717,465,869. Subtracting them gives a difference of **490 microseconds** for this segment.
+
+I stripped the 20-byte Linux cooked v2 header, used the IPv4 header length and TCP data offset to find the payload, then matched the segment signatures described above. I kept the direction for that match. Swapping the source and destination would otherwise make a reply look like another request.
+
+The [48 paired observations](../evidence/vantage.csv) use numeric labels in place of addresses. A `flow_id` keeps the direction. A `pair_id` groups the two directions together. Here is the calculation from the repository root.
+
+```python
+import csv
+from statistics import median
+
+with open("evidence/vantage.csv") as stream:
+    rows = list(csv.DictReader(stream))
+
+delta = [abs(int(r["controller_us"]) - int(r["web_us"])) for r in rows]
+print(len(rows), len({r["flow_id"] for r in rows}), len({r["pair_id"] for r in rows}))
+print(median(delta), "microseconds")
+```
+
+```text
+48 42 21
+232.0 microseconds
+```
+
+That resolved an apparent discrepancy in my counts. I had 42 directional flows because each of the 21 endpoint pairs appeared in both directions. The sub-millisecond offset is small compared with the 75-second gap in the lab timeline. The packet matches support comparing those two clocks. The application events still supply the identity and object names.
+
 [All investigations](../README.md)

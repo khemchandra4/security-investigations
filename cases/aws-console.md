@@ -1,13 +1,29 @@
-# Triage note | Failed AWS console sign-ins
+# AWS console sign-ins | The success just outside the alarm window
 
-[Work the seven-event triage exercise](../detections/console-login/README.md) to compare a documented closure with a suspected compromise that needs escalation.
+I configured a CloudWatch alarm for three failed console sign-ins in five minutes. Then I built [seven synthetic CloudTrail events](../detections/console-login/console-login.jsonl) to answer a question the alarm count couldn't resolve. Was one person having trouble signing in, or were several accounts involved?
 
-**Alert condition.** The lab counts CloudTrail events where `eventName` is `ConsoleLogin` and `responseElements.ConsoleLogin` is `Failure`. CloudWatch evaluates the sum over one five-minute period and alarms at three failures. The filter combines matching events across the monitored log group. Three people each mistyping a password could trigger the same alarm as repeated failures against one identity.
+## What the filter counts
 
-**First decision.** Open the matching events for the alarm period. Group them by identity and source, then look for a successful console login by the same identity immediately afterward. Inspect the source, user agent and available MFA context on that success. Ask the account owner whether the activity was expected.
+```text
+{ $.eventName = "ConsoleLogin" && $.responseElements.ConsoleLogin = "Failure" }
+```
 
-**Handoff.** If the owner disputes a successful login, escalate with the UTC window, identity, relevant event IDs and subsequent CloudTrail activity. If the evidence ends at failed attempts, report the affected identities and frequency and keep the question of account access open.
+Every match contributes one to the metric. There is no identity dimension in this filter. Summing the metric collapses usernames and addresses into a single number.
 
-My lab notes record a CloudWatch alarm configuration and no GuardDuty finding during observation. The exercise uses synthetic events to test the triage decision. It cannot verify live alarm delivery.
+## Running the comparison
 
-[All investigations](../README.md)
+From the repository root I ran `python detections/console-login/replay.py`.
+
+```text
+09:00 UTC | 3 failures | leo, mina, nora
+09:10 UTC | 3 failures | sam
+  09:15:09 UTC | sam success | same source: True
+```
+
+I used fixed five-minute UTC intervals in the simulation. The last failure for Sam was at 09:14:42. The success followed **27 seconds later**, nine seconds into the next interval. Filtering to the failed events alone would exclude it. Keeping the first time range and removing the failure filter would still miss it.
+
+## What changed the decision
+
+In the first scenario, the three users recognised their attempts. In the second, Sam disputed the success. The event data establishes the order and matching source. The user's response supplies the reason to treat that success as suspicious.
+
+The [Splunk exercise](../detections/console-login/README.md) gives the corresponding searches. The output here comes from the Python replay.

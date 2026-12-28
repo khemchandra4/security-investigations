@@ -20,8 +20,8 @@ python detections/replay.py
 
 The replay uses synthetic records in SQLite and runs the [linked query](../detections/rejected_ports.sql). One pair reaches 16 rejected ports and appears in the results. Another reaches exactly 15. Repeated rejects on a single port, accepted flows, and traffic from another day all stay below the threshold or outside the filter. The replay checks the rule independently of the historical AWS measurement.
 
-## What I would check next
+## Why a full day can hide the pattern
 
-First I would compare the source and time window with the approved scanner schedule. For an unfamiliar source, I would split the day into five-minute intervals and look for accepted traffic to the same destination during the spike. An accepted flow to SSH would justify checking the host authentication log. It would take a successful authentication event to report a login.
+The same daily count could describe a short burst or a series of unrelated connections spread over hours. The first and last timestamps bound the interval, but say little about the distribution inside it. Grouping by five-minute periods would separate a single burst from repeated activity. An accepted flow to SSH would justify checking the host authentication log. It would take a successful authentication event to report a login.
 
 [All investigations](../README.md)

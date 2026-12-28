@@ -2,7 +2,7 @@
 
 **Red Team | HTB Machine**
 
-My first scan showed SSH and nginx on ports 80 and 443 across 1,000 TCP ports (997 closed). A full-port scan then surfaced Arcane on port 3552 and PrivateBin on port 8080.
+My first scan showed SSH on port 22 and nginx on ports 80 and 443 across 1,000 TCP ports (997 closed). A full-port scan then surfaced Arcane on port 3552 and PrivateBin on port 8080.
 
 The certificate covered subdomains of `kobold.htb`, pointing to `mcp.kobold.htb` (MCPJam Inspector, HTTP 200 in `ffuf_subdomains.json`) and `bin.kobold.htb` (PrivateBin).
 
